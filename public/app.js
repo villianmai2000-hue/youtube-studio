@@ -728,8 +728,8 @@ async function startDirectGeneration() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        prompt: prompt || speech_text,
-        speech_text: speech_text || prompt,
+        prompt: prompt || 'วิดีโอภาพยนตร์',
+        speech_text: speech_text || '',
         image_urls: imageUrls,
         duration,
         aspect_ratio,
