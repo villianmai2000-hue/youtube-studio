@@ -260,9 +260,21 @@ function renderShots() {
         <!-- Visual & Prompt Info -->
         <div class="lg:col-span-7 space-y-3">
           <!-- Thai Narration -->
-          <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-xs">
-            <span class="text-gray-500 block font-semibold mb-1">บทบรรยาย / บทพูด (ไทยแท้):</span>
-            <p class="text-gray-200">${shot.narrationTh || 'ไม่มีบทบรรยาย'}</p>
+          <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-400 font-semibold">บทบรรยาย / บทพูด (ไทยแท้):</span>
+              <div class="flex items-center gap-2">
+                <button onclick="playShotSpeech('${escapeJs(shot.narrationTh)}')" class="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-medium">
+                  <span>🔊</span> ฟังเสียงพูด
+                </button>
+                ${shot.videoUrl ? `
+                  <button onclick="voiceoverShotVideo(${idx})" class="text-xs text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-medium">
+                    <span>🎙️</span> พากย์เสียงลงคลิปนี้
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+            <p class="text-gray-200 text-sm leading-relaxed">${shot.narrationTh || 'ไม่มีบทบรรยาย'}</p>
           </div>
 
           <!-- SFX & Audio -->
@@ -299,7 +311,7 @@ function renderShots() {
         <div class="lg:col-span-5 flex flex-col justify-center">
           <div class="aspect-video bg-gray-950 border border-gray-800 rounded-xl overflow-hidden relative flex items-center justify-center group" id="shot-video-box-${idx}">
             ${shot.videoUrl ? `
-              <video src="${shot.videoUrl}" controls class="w-full h-full object-cover"></video>
+              <video src="${shot.videoUrl}" controls playsinline preload="auto" class="w-full h-full object-cover"></video>
             ` : `
               <div class="text-center p-4">
                 <div class="w-10 h-10 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center text-xl mx-auto mb-2 text-gray-600">📽️</div>
@@ -604,14 +616,93 @@ async function handleDirectRefUpload(event) {
   }
 }
 
+let currentAudioPlayer = null;
+
+// Test and play Thai speech
+async function testPlayThaiSpeech() {
+  const text = document.getElementById('gen-speech-text').value.trim() || document.getElementById('gen-prompt').value.trim();
+  if (!text) {
+    showToast('กรุณาพิมพ์ข้อความที่ต้องการให้พูด');
+    return;
+  }
+  showToast('🔊 กำลังสังเคราะห์เสียงพูดภาษาไทย...');
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    if (data.success && data.audioUrl) {
+      if (currentAudioPlayer) currentAudioPlayer.pause();
+      currentAudioPlayer = new Audio(data.audioUrl + '?t=' + Date.now());
+      currentAudioPlayer.play();
+      showToast('🔊 กำลังเล่นเสียงพูดภาษาไทย');
+    }
+  } catch (err) {
+    showToast('❌ ไม่สามารถสร้างเสียงพูดได้');
+  }
+}
+
+async function playShotSpeech(text) {
+  if (!text) return;
+  showToast('🔊 กำลังสังเคราะห์เสียงพูดไทย...');
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await res.json();
+    if (data.success && data.audioUrl) {
+      if (currentAudioPlayer) currentAudioPlayer.pause();
+      currentAudioPlayer = new Audio(data.audioUrl + '?t=' + Date.now());
+      currentAudioPlayer.play();
+      showToast('🔊 กำลังเล่นเสียงบรรยายภาษาไทย');
+    }
+  } catch (e) {
+    showToast('❌ ไม่สามารถเล่นเสียงได้');
+  }
+}
+
+async function voiceoverShotVideo(shotIndex) {
+  const shot = currentProject.shots[shotIndex];
+  if (!shot || !shot.videoUrl) return;
+
+  const text = shot.narrationTh;
+  if (!text) {
+    showToast('ไม่มีบทบรรยายภาษาไทยสำหรับช็อตนี้');
+    return;
+  }
+
+  showToast('🎙️ กำลังพากย์เสียงภาษาไทยลงในวิดีโอ...');
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, videoUrl: shot.videoUrl })
+    });
+    const data = await res.json();
+    if (data.success && data.mergedVideoUrl) {
+      currentProject.shots[shotIndex].videoUrl = data.mergedVideoUrl;
+      await saveCurrentProject();
+      renderShots();
+      showToast('✅ พากย์เสียงไทยลงในคลิปเรียบร้อยแล้ว!');
+    }
+  } catch (e) {
+    showToast('❌ พากย์เสียงไม่สำเร็จ');
+  }
+}
+
 async function startDirectGeneration() {
   const prompt = document.getElementById('gen-prompt').value.trim();
+  const speech_text = document.getElementById('gen-speech-text').value.trim();
   const duration = parseInt(document.getElementById('gen-duration').value) || 10;
   const aspect_ratio = document.getElementById('gen-ratio').value;
   const generate_audio = document.getElementById('gen-audio').value === 'true';
 
-  if (!prompt) {
-    showToast('กรุณากรอก Prompt ก่อนเริ่มสร้าง');
+  if (!prompt && !speech_text) {
+    showToast('กรุณากรอก Prompt หรือบทพูดก่อนเริ่มสร้าง');
     return;
   }
 
@@ -637,7 +728,8 @@ async function startDirectGeneration() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        prompt,
+        prompt: prompt || speech_text,
+        speech_text: speech_text || prompt,
         image_urls: imageUrls,
         duration,
         aspect_ratio,
@@ -685,14 +777,18 @@ async function pollDirectTask(taskId) {
         actionsBox.classList.remove('hidden');
         statusBadge.textContent = 'เจนเสร็จสิ้น';
 
-        player.src = task.videoUrl;
-        player.play();
+        // Set video source with cache buster to completely prevent black screen
+        player.src = `${task.videoUrl}?t=${Date.now()}`;
+        player.load();
+        player.play().catch(e => {
+          console.log('Autoplay prevented, click play to watch', e);
+        });
 
         document.getElementById('btn-download-video').href = task.videoUrl;
         document.getElementById('gen-meta-duration').textContent = `${task.duration} วินาที`;
         document.getElementById('gen-meta-date').textContent = new Date().toLocaleTimeString();
 
-        showToast('🎬 สร้างวิดีโอ Seedance 2.0 สำเร็จแล้ว!');
+        showToast('🎬 สร้างวิดีโอพร้อมเสียงพากย์ไทยสำเร็จแล้ว!');
         loadRecentOutputs();
       } else if (task.status === 'failed') {
         clearInterval(interval);

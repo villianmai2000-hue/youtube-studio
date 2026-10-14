@@ -175,12 +175,27 @@
           <!-- Prompt Input -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label class="text-sm font-medium text-gray-300">Prompt กำกับภาพ & มุมกล้อง (ภาษาอังกฤษหรือไทย)</label>
+              <label class="text-sm font-medium text-gray-300">Prompt กำกับภาพ & มุมกล้อง (พิมพ์ภาษาไทยหรืออังกฤษได้เลย)</label>
               <button onclick="enhancePromptWithAI()" class="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1 font-medium">
                 <span>🪄</span> ขัดเกลาเป็น Seedance Master Prompt
               </button>
             </div>
-            <textarea id="gen-prompt" rows="4" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none transition-all" placeholder="ตัวอย่าง: [Shot 1: 10s] Cinematic wide shot, slow drone drift downwards. Thai young hero @Image1 walking through ancient misty temple ruins at golden hour. Volumetric sun rays, natural motion physics, atmospheric ambient sound."></textarea>
+            <textarea id="gen-prompt" rows="3" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none transition-all" placeholder="พิมพ์เป็นภาษาไทยได้เลย เช่น ชายไทยเดินในป่าริมน้ำตกตอนพระอาทิตย์ตกดิน แสงสีทองสวยงาม"></textarea>
+            <p class="text-[11px] text-gray-400 mt-1">💡 รองรับภาษาไทย 100%: ระบบจะอ่านและแปลงเป็นคำสั่ง Seedance 2.0 สไตล์ผู้กำกับภาพยนตร์ให้อัตโนมัติ</p>
+          </div>
+
+          <!-- Thai Voiceover & Speech Input -->
+          <div class="bg-gray-950/80 p-3.5 rounded-xl border border-gray-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                <span>🗣️</span> บทพูดภาษาไทย (ให้วิดีโอพูดภาษาไทยได้)
+              </label>
+              <button type="button" onclick="testPlayThaiSpeech()" class="text-xs text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1">
+                <span>🔊</span> ทดลองฟังเสียงพูดไทย
+              </button>
+            </div>
+            <input type="text" id="gen-speech-text" class="w-full bg-gray-900 border border-gray-800 rounded-lg p-2.5 text-xs text-gray-100 placeholder-gray-500 focus:border-emerald-500 outline-none" placeholder="พิมพ์ประโยคที่ต้องการให้วิดีโอพูด เช่น สวัสดีครับ ยินดีต้อนรับสู่การเดินทางในสยาม">
+            <p class="text-[11px] text-gray-400">ระบบจะสังเคราะห์เสียงพูดภาษาไทยแท้ และพากย์เสียงลงในไฟล์วิดีโอ MP4 ให้อัตโนมัติ</p>
           </div>
 
           <!-- Camera Movement Presets -->
