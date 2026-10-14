@@ -1,0 +1,10 @@
+{
+  "geminiApiKey": "",
+  "seedanceApiKey": "",
+  "seedanceProvider": "fal",
+  "defaultDuration": 10,
+  "defaultAspectRatio": "16:9",
+  "defaultResolution": "720p",
+  "generateAudio": true,
+  "defaultCulture": "thai"
+}

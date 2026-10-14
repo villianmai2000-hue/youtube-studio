@@ -1,15 +1,12 @@
 @echo off
-chcp 65001 > nul
-title AI Cinema & Donghua 3D YouTube Studio
+title Seedance 2.0 AI Video Studio
 color 0b
-echo ===================================================================
-echo     AI Cinema & Donghua 3D YouTube Studio
-echo     (สไตล์ เพื่อนที่ดีที่สุด SAN1 & หนังภาพยนตร์มหากาพย์)
-echo ===================================================================
+echo =================================================================
+echo        🎬 Seedance 2.0 AI Video Studio (Dreamina Edition)
+echo        รันบนคอมพิวเตอร์ของคุณ: GTX 1660 SUPER (6GB VRAM)
+echo =================================================================
 echo.
-echo [1/2] กำลังเปิดหน้าเว็บในบราวเซอร์: http://localhost:3000 ...
+echo กำลังเปิดเซิร์ฟเวอร์สตูดิโอ...
 start http://localhost:3000
-echo [2/2] กำลังสตาร์ท Next.js Development Server...
-echo.
-call npm run dev
+node server.js
 pause
