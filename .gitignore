@@ -1,6 +1,10 @@
 node_modules/
-outputs/*.mp4
+outputs/*
+!outputs/.gitkeep
 uploads/*
 !uploads/.gitkeep
+temp/*
+!temp/.gitkeep
+data/settings.json
 .env
 .env.local

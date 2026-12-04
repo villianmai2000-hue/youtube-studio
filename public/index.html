@@ -1,629 +1,1025 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Seedance 2.0 AI Video Studio | สตูดิโอสร้างวิดีโอ AI ในคอม</title>
-  <!-- Tailwind CSS -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creator AI Studio 6-in-1 | สตูดิโอสร้างคลิปครบวงจร</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Sarabun & Prompt -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    body {
-      font-family: 'Prompt', 'Sarabun', sans-serif;
-      background-color: #0b0f17;
-      color: #e2e8f0;
-    }
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: #111827;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: #374151;
-      border-radius: 3px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #4b5563;
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="min-h-screen flex flex-col custom-scrollbar">
+<body class="min-h-screen flex flex-col lg:flex-row custom-scroll">
 
-  <!-- HEADER -->
-  <header class="bg-gray-900/90 border-b border-gray-800 sticky top-0 z-50 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+  <!-- LEFT SIDEBAR -->
+  <aside class="w-full lg:w-72 bg-slate-950/95 border-b lg:border-b-0 lg:border-r border-slate-800/80 flex flex-col shrink-0 lg:sticky lg:top-0 lg:h-screen z-40">
+    <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-          <span class="text-xl">🎬</span>
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-blue-600/30">
+          🎬
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold text-white tracking-wide">Seedance 2.0 Studio</h1>
-            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">ByteDance / Dreamina</span>
-          </div>
-          <p class="text-xs text-gray-400">สตูดิโอสร้างวิดีโอ AI 10-15 วินาที สไตล์ภาพยนตร์แท้ บนคอมคุณ</p>
+          <h1 class="text-base font-bold text-white leading-tight">Creator AI Studio</h1>
+          <p class="text-[11px] text-cyan-400 font-medium">ระบบครบวงจร 6 หมวด</p>
         </div>
       </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-1 bg-gray-950 p-1 rounded-xl border border-gray-800 text-sm">
-        <button onclick="switchTab('studio')" id="tab-btn-studio" class="px-3.5 py-1.5 rounded-lg font-medium transition-all text-white bg-blue-600 shadow-sm flex items-center gap-1.5">
-          <span>📽️</span> ไทม์ไลน์โปรเจกต์
-        </button>
-        <button onclick="switchTab('generator')" id="tab-btn-generator" class="px-3.5 py-1.5 rounded-lg font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-          <span>⚡</span> เจนช็อตเดี่ยว Seedance
-        </button>
-        <button onclick="switchTab('dreamina')" id="tab-btn-dreamina" class="px-3.5 py-1.5 rounded-lg font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-          <span>✨</span> ผู้ช่วย Dreamina (ฟรี)
-        </button>
-        <button onclick="switchTab('hardware')" id="tab-btn-hardware" class="px-3.5 py-1.5 rounded-lg font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-          <span>💻</span> สเปกเครื่อง (GTX 1660S)
-        </button>
-        <button onclick="switchTab('settings')" id="tab-btn-settings" class="px-3.5 py-1.5 rounded-lg font-medium transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-          <span>⚙️</span> ตั้งค่า
-        </button>
-      </nav>
-
-      <!-- Quick Action -->
-      <div class="flex items-center gap-3">
-        <button onclick="openNewProjectModal()" class="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-sm font-semibold shadow-md shadow-blue-600/30 transition-all flex items-center gap-2">
-          <span>+</span> สร้างโปรเจกต์ใหม่
-        </button>
+      <div id="api-status-pill" class="px-2 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+        กำลังเช็ก...
       </div>
     </div>
-  </header>
 
-  <!-- MAIN CONTENT CONTAINER -->
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+    <nav class="p-3 flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-y-auto custom-scroll flex-1">
+      <div class="hidden lg:block px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">หมวดสร้างสคริปต์ & คอนเทนต์</div>
 
-    <!-- TAB 1: STUDIO TIMELINE -->
-    <section id="tab-studio" class="space-y-6">
-      
-      <!-- Current Project Header -->
-      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-gray-800">
+      <button onclick="switchModule('cat1')" id="nav-cat1" class="nav-item active shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">🪖</span>
+        <div>
+          <div class="font-semibold">1. ช่องทหาร</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">สารคดีอาวุธ • ฉากละ 10 วิ • TTS</div>
+        </div>
+      </button>
+
+      <button onclick="switchModule('cat2')" id="nav-cat2" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">🎬</span>
+        <div>
+          <div class="font-semibold">2. ช่องหนัง 3D</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">3D Guofeng • คำนวณซีรีส์ • 3 ขั้น</div>
+        </div>
+      </button>
+
+      <button onclick="switchModule('cat3')" id="nav-cat3" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">🛒</span>
+        <div>
+          <div class="font-semibold">3. ช่องขายของ</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">วิเคราะห์หลายรูป • ขายเนียน 4 ฉาก</div>
+        </div>
+      </button>
+
+      <div class="hidden lg:block px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">หมวดวิดีโอ ตัดต่อ แปลภาษา & อัตโนมัติ</div>
+
+      <button onclick="switchModule('cat4')" id="nav-cat4" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">✂️</span>
+        <div>
+          <div class="font-semibold">4. วิเคราะห์ & ตัดต่อคลิป</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">ถอดเสียง • คัดลอกง่าย • ตัดต่อจริง</div>
+        </div>
+      </button>
+
+      <button onclick="switchModule('cat5')" id="nav-cat5" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">🌐</span>
+        <div>
+          <div class="font-semibold">5. แปลภาษา & ฝังซับ</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">ทุกภาษา • ซับไทย/2ภาษา • ปิดเสียงพูด</div>
+        </div>
+      </button>
+
+      <button onclick="switchModule('cat6')" id="nav-cat6" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">🤖</span>
+        <div>
+          <div class="font-semibold">6. สร้างคลิปอัตโนมัติ (Claude)</div>
+          <div class="text-[10px] opacity-75 hidden lg:block">แตกเฟรม • พากย์ AI • เรนเดอร์ MP4</div>
+        </div>
+      </button>
+
+      <div class="hidden lg:block px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">ระบบ & คลังไฟล์</div>
+
+      <button onclick="switchModule('outputs')" id="nav-outputs" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">📂</span>
+        <span class="font-semibold">คลังไฟล์ที่สร้างแล้ว</span>
+      </button>
+
+      <button onclick="switchModule('settings')" id="nav-settings" class="nav-item shrink-0 w-auto lg:w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/70 transition flex items-center gap-2.5">
+        <span class="text-base">⚙️</span>
+        <span class="font-semibold">ตั้งค่า API & เสียงพากย์</span>
+      </button>
+    </nav>
+
+    <div class="hidden lg:block p-3 border-t border-slate-800/80 text-[11px] text-slate-400">
+      <div class="flex items-center justify-between">
+        <span>เสียงพากย์ฟรี (Edge-TTS)</span>
+        <span class="text-emerald-400 font-semibold">● พร้อม</span>
+      </div>
+      <div class="flex items-center justify-between mt-1">
+        <span>เครื่องมือตัดต่อ FFmpeg</span>
+        <span class="text-emerald-400 font-semibold">● พร้อม</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 1: ช่องทหาร -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat1" class="module-panel space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold text-amber-400 uppercase tracking-wider">หมวดที่ 1 • Military Documentary</span>
+          <h2 class="text-2xl font-bold text-white mt-0.5">🪖 สตูดิโอช่องทหาร (สารคดีอาวุธ & ยุทโธปกรณ์)</h2>
+          <p class="text-xs text-slate-400 mt-1">สร้างบทพากย์แปลงตัวเลข/ตัวย่อเป็นคำอ่านไทยพร้อมเจนเสียง + แตกฉากละ 10 วินาที + Global Prompt ปลอดภัย + ชื่อคลิปและแฮชแท็ก</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="cat1LoadExample()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-amber-300 font-medium">
+            📖 โหลดตัวอย่าง Minuteman III
+          </button>
+          <button onclick="openJsonImportModal('cat1')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-medium">
+            📥 วาง JSON จาก Claude
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <div class="flex items-center gap-3">
-              <h2 id="proj-title" class="text-2xl font-bold text-white">ยังไม่มีโปรเจกต์ที่เลือก</h2>
-              <span id="proj-culture-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800">วัฒนธรรม: ไทยแท้ 100%</span>
-              <span id="proj-ratio-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-950 text-indigo-400 border border-indigo-800">16:9 แนวนอน</span>
-            </div>
-            <p id="proj-desc" class="text-sm text-gray-400 mt-1">คลิกปุ่ม "สร้างโปรเจกต์ใหม่" ด้านบนเพื่อเริ่มเขียนบทและสร้างวิดีโอ 10-15 วินาที</p>
+            <label class="text-xs font-medium text-slate-300 block mb-1">หัวข้ออาวุธ / ยุทโธปกรณ์ / เรื่องราวทหาร *</label>
+            <input id="c1-topic" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-amber-500 outline-none" placeholder="เช่น ขีปนาวุธข้ามทวีป LGM-30G Minuteman III หรือ เรือดำน้ำนิวเคลียร์ชั้น Ohio" />
           </div>
-          <div class="flex items-center gap-2">
-            <select id="project-selector" onchange="loadSelectedProject(this.value)" class="bg-gray-950 border border-gray-700 text-gray-200 text-sm rounded-lg px-3 py-2 outline-none focus:border-blue-500">
-              <option value="">-- เลือกโปรเจกต์ที่บันทึกไว้ --</option>
-            </select>
-            <button onclick="openAiDirectorModal()" class="px-3.5 py-2 bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium rounded-lg transition-all flex items-center gap-1.5 shadow-md shadow-purple-600/20">
-              <span>🪄</span> ให้ AI แต่งบท & แบ่งช็อต
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="text-xs font-medium text-slate-300 block mb-1">ความยาวคลิป</label>
+              <select id="c1-duration" onchange="cat1UpdateCalc()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2.5 text-xs text-white outline-none">
+                <option value="60">1:00 นาที (6 ฉาก)</option>
+                <option value="120">2:00 นาที (12 ฉาก)</option>
+                <option value="180">3:00 นาที (18 ฉาก)</option>
+                <option value="210" selected>3:30 นาที (21 ฉาก)</option>
+                <option value="300">5:00 นาที (30 ฉาก)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-300 block mb-1">ฉากละ (วิ)</label>
+              <input id="c1-scene-sec" type="number" value="10" min="5" max="15" onchange="cat1UpdateCalc()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white outline-none" />
+            </div>
+            <div>
+              <label class="text-xs font-medium text-slate-300 block mb-1">สัดส่วนภาพ</label>
+              <select id="c1-ratio" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2.5 text-xs text-white outline-none">
+                <option value="16:9" selected>16:9 แนวนอน</option>
+                <option value="9:16">9:16 แนวตั้ง</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-medium text-slate-300 block mb-1">ข้อมูลข้อเท็จจริง / สเปก (Fact Sheet — ใส่เพื่อกัน AI มั่วตัวเลข/ปี/รุ่นอาวุธ)</label>
+          <textarea id="c1-facts" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 focus:border-amber-500 outline-none" placeholder="วางข้อมูลข่าว สเปก ปีประจำการ ระยะยิง จำนวนที่ใช้งาน ฯลฯ เพื่อให้ AI ยึดข้อมูลจริง 100%"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">ชื่อช่อง / โลโก้ Outro</label>
+            <input id="c1-channel" type="text" value="หลอนแค่นี้หรอ" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">สโลแกนปิดท้ายประจำช่อง</label>
+            <input id="c1-slogan" type="text" value="โลกมันเครียด อย่าไปซีเรียสกับมัน" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">สไตล์เปิดตัวฉากที่ 1</label>
+            <input id="c1-opening" type="text" value="เปิดตัวด้วยการยิง/ทะยานของยุทโธปกรณ์สุดดุดันเดือดพล่าน" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+          <div id="c1-calc-badge" class="text-xs text-amber-300 font-medium">
+            แผนผลิต: ความยาว 3:30 นาที = แบ่งเป็น 21 ฉาก (ฉากละ 10 วินาที)
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="cat1CopyPrompt()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+              📋 คัดลอก Master Prompt ไปสั่ง Claude เอง
+            </button>
+            <button onclick="cat1Generate()" id="btn-c1-gen" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-xs font-bold shadow-lg shadow-amber-600/25">
+              ✨ สร้างสคริปต์ช่องทหารครบชุด
             </button>
           </div>
         </div>
+      </div>
 
-        <!-- Story Synopsis Quick Edit -->
-        <div id="project-synopsis-bar" class="pt-4 flex flex-col md:flex-row items-center justify-between gap-4 hidden">
-          <div class="flex items-center gap-2 text-sm text-gray-300">
-            <span class="text-gray-500 font-medium">เรื่องย่อ:</span>
-            <span id="proj-logline" class="italic text-gray-200"></span>
-          </div>
-          <div class="flex items-center gap-3 text-xs text-gray-400">
-            <span id="proj-shot-count" class="bg-gray-800 px-3 py-1 rounded-full text-gray-300">0 ช็อต</span>
-            <span id="proj-total-duration" class="bg-gray-800 px-3 py-1 rounded-full text-cyan-400">ความยาวรวม: 0 วินาที</span>
-          </div>
+      <!-- Cat 1 Output Container -->
+      <div id="c1-result" class="space-y-5 hidden"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 2: ช่องหนัง 3D (Realistic 3D / 3D Guofeng Series) -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat2" class="module-panel space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold text-purple-400 uppercase tracking-wider">หมวดที่ 2 • Realistic 3D / 3D Guofeng (国风) Series</span>
+          <h2 class="text-2xl font-bold text-white mt-0.5">🎬 สตูดิโอช่องหนัง 3D (ระบบผลิตซีรีส์ต่อเนื่องวินาทีต่อวินาที)</h2>
+          <p class="text-xs text-slate-400 mt-1">คำนวณโครงสร้างซีรีส์อัตโนมัติ • ตรวจข้อมูลที่ขาดก่อนสร้าง • ภาษาไทย 100% • ส่งงาน 3 ขั้น (ชีตตัวละคร → โครงเรื่อง 8 ตอน → รายคลิป 8 ฉาก)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="cat2ExportCsv()" class="px-3 py-2 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 border border-emerald-700 text-xs text-emerald-300 font-medium">
+            📊 ส่งออกตาราง CSV/Excel
+          </button>
+          <button onclick="cat2SaveProject()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-purple-300 font-medium">
+            💾 บันทึกซีรีส์นี้
+          </button>
         </div>
       </div>
 
-      <!-- Character Consistency Sheet -->
-      <div id="character-sheet-card" class="bg-gray-900 border border-gray-800 rounded-2xl p-5 shadow-xl hidden">
-        <h3 class="text-sm font-semibold uppercase tracking-wider text-cyan-400 flex items-center gap-2 mb-3">
-          <span>👤</span> คุมหน้าและสไตล์ตัวละคร (Character Consistency สำหรับ Seedance @Image1)
-        </h3>
-        <div id="characters-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <!-- Character cards injected here -->
+      <!-- Production Calculator + Premise Setup -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Calculator Table -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm font-bold text-purple-300 flex items-center gap-2">📐 ตารางคำนวณโครงสร้างซีรีส์</h3>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="text-slate-400 block mb-1">ความยาวเรื่องรวม (นาที)</label>
+              <input id="c2-total-min" type="number" value="60" min="1" oninput="cat2Recalc()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold" />
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-1">จำนวนตอน (EP)</label>
+              <input id="c2-ep-count" type="number" value="8" min="1" max="50" oninput="cat2Recalc()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold" />
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-1">ความยาวต่อฉาก (วินาที)</label>
+              <input id="c2-scene-sec" type="number" value="10" min="4" max="30" oninput="cat2Recalc()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold" />
+            </div>
+            <div>
+              <label class="text-slate-400 block mb-1">จำนวนฉากต่อคลิป</label>
+              <input id="c2-scenes-clip" type="number" value="8" min="1" max="30" oninput="cat2Recalc()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold" />
+            </div>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl overflow-hidden text-xs">
+            <table class="w-full">
+              <tbody id="c2-calc-table" class="divide-y divide-slate-800/80"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Story Inputs & Pre-check Advisor -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">📝 ข้อมูลซีรีส์ & เค้าโครงเรื่องจริง (ข้อ 1–16)</h3>
+            <button onclick="cat2CheckMissing()" class="px-3 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-700 text-[11px] text-purple-200 font-medium">
+              🔍 ตรวจสิ่งที่ขาดก่อนสร้าง (ข้อ 8)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">ชื่อเรื่อง / แนวคิดหลัก *</label>
+              <input id="c2-title" type="text" oninput="cat2CheckMissing()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="เช่น ตำนานแม่ทัพผู้ไม่เคยแพ้ / เส้นทางนักปรุงยาแห่งภูผาหมอก" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">ยุคสมัย / ฉากหลัง</label>
+              <input id="c2-era" type="text" value="ยุคโบราณสไตล์ 3D Guofeng (国风) เมืองริมน้ำและขุนเขาหมอก" oninput="cat2CheckMissing()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">เค้าโครงเรื่องจริง / ตำนาน / เหตุการณ์จริงที่จะนำมาแต่ง * (ข้อ 9)</label>
+            <textarea id="c2-real-basis" rows="3" oninput="cat2CheckMissing()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100" placeholder="เล่าเค้าโครงเรื่องจริง บุคคลจริง หรือเหตุการณ์จริงที่เป็นแรงบันดาลใจ เพื่อนำมาดัดแปลงเป็นซีรีส์ 3D อย่างสมจริง..."></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">สไตล์ภาพ (ค่าเริ่มต้น 3D Guofeng)</label>
+              <input id="c2-style" type="text" value="ภาพ 3D เสมือนจริง (Realistic 3D Animation) สไตล์ 3D Guofeng (国风) แสงเงาละเอียดระดับภาพยนตร์" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">อารมณ์เรื่อง & ข้อคิดที่อยากเน้น</label>
+              <input id="c2-tone" type="text" value="ดราม่าเข้มข้น ซึ้งกินใจ ลุ้นระทึก พร้อมคติเตือนใจเรื่องความกตัญญูและสติ" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">บทชวนกดไลก์ กดติดตาม กดแชร์ ปิดท้าย (ข้อ 16)</label>
+            <input id="c2-cta" type="text" value="ถ้าหากไม่อยากพลาดเรื่องราวดีๆ แบบนี้ ให้กดไลก์ กดติดตาม กดแชร์ เพื่อเป็นกำลังใจในการทำคลิปต่อไปด้วยนะครับ" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+
+          <!-- Pre-check Advisor Box -->
+          <div id="c2-advisor-box" class="p-3 rounded-xl bg-amber-950/40 border border-amber-800/70 text-xs text-amber-200"></div>
         </div>
       </div>
 
-      <!-- Shot Storyboard Timeline -->
-      <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-bold text-white flex items-center gap-2">
-            <span>🎞️</span> ช็อตทั้งหมดในเรื่อง (Story Shots Timeline)
-          </h3>
-          <button onclick="addNewShotToCurrentProject()" id="btn-add-shot" class="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-sm font-medium rounded-lg text-gray-200 transition-all hidden">
-            + เพิ่มช็อตใหม่
+      <!-- 3-Step Workflow Tabs -->
+      <div class="glass-card rounded-2xl p-5 space-y-5">
+        <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+          <button onclick="cat2SwitchStep(1)" id="c2-tab-1" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white">ขั้นที่ 1: ชีตตัวละคร & โลก</button>
+          <button onclick="cat2SwitchStep(2)" id="c2-tab-2" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">ขั้นที่ 2: โครงเรื่องทั้งซีซัน (8 ตอน)</button>
+          <button onclick="cat2SwitchStep(3)" id="c2-tab-3" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">ขั้นที่ 3: สร้างรายตอน / รายคลิป (8 ฉาก)</button>
+          <button onclick="cat2SwitchStep(4)" id="c2-tab-4" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300">ท้ายซีรีส์: ชื่อคลิป & แฮชแท็กทั้งซีรีส์</button>
+        </div>
+
+        <!-- Step 1 Content -->
+        <div id="c2-step-1" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-400">กำหนดตัวละครไม่จำกัดจำนวนคน (อายุ เพศ นิสัย ความสามารถพิเศษ + Prompt หน้าตาคงที่ภาษาไทย) เพื่อใช้คุมหน้าตาทั้ง 360 ฉาก</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cat2CopyStepPrompt(1)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">📋 คัดลอก Prompt ขั้น 1</button>
+              <button onclick="openJsonImportModal('cat2_step1')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300">📥 วาง JSON ขั้น 1</button>
+              <button onclick="cat2AddManualChar()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-emerald-300">+ เพิ่มตัวละครเอง</button>
+              <button onclick="cat2RunStep1()" id="btn-c2-s1" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold">✨ สร้างชีตตัวละคร & โลก</button>
+            </div>
+          </div>
+          <div id="c2-step1-out" class="space-y-4 text-xs text-slate-400">ยังไม่ได้สร้างขั้นที่ 1 — กดปุ่ม "✨ สร้างชีตตัวละคร & โลก" ด้านบน</div>
+        </div>
+
+        <!-- Step 2 Content -->
+        <div id="c2-step-2" class="space-y-4 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-400">วางโครงเรื่องทั้งซีซัน (แบ่งคลิปละ 1:20 นาที / ตอนละ 5–6 คลิป) ให้คุณตรวจก่อนสั่งเขียนบททีละคลิป</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cat2CopyStepPrompt(2)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">📋 คัดลอก Prompt ขั้น 2</button>
+              <button onclick="openJsonImportModal('cat2_step2')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300">📥 วาง JSON ขั้น 2</button>
+              <button onclick="cat2RunStep2()" id="btn-c2-s2" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-bold">✨ สร้างโครงเรื่องทุกตอน</button>
+            </div>
+          </div>
+          <div id="c2-step2-out" class="space-y-4 text-xs text-slate-400">กรุณาสร้างขั้นที่ 1 ให้เสร็จก่อน แล้วกด "✨ สร้างโครงเรื่องทุกตอน"</div>
+        </div>
+
+        <!-- Step 3 Content -->
+        <div id="c2-step-3" class="space-y-4 hidden">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+              <div>
+                <label class="text-xs text-slate-400 block mb-1">เลือกตอน (EP)</label>
+                <select id="c2-sel-ep" onchange="cat2UpdateClipDropdown()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
+              </div>
+              <div>
+                <label class="text-xs text-slate-400 block mb-1">เลือกคลิปย่อยในตอน</label>
+                <select id="c2-sel-clip" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"></select>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cat2CopyStepPrompt(3)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">📋 คัดลอก Prompt คลิปนี้</button>
+              <button onclick="openJsonImportModal('cat2_step3')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300">📥 วาง JSON คลิปนี้</button>
+              <button onclick="cat2RunStep3()" id="btn-c2-s3" class="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white text-xs font-bold">🎬 สร้างสคริปต์คลิปนี้ (8 ฉากต่อเนื่อง)</button>
+            </div>
+          </div>
+          <div id="c2-step3-out" class="space-y-4 text-xs text-slate-400">เลือกตอนและคลิปที่ต้องการด้านบน แล้วกดสร้างสคริปต์ (ระบบจะจำตอนจบของคลิปก่อนหน้าให้อัตโนมัติเพื่อความต่อเนื่องวินาทีต่อวินาที)</div>
+        </div>
+
+        <!-- Step 4 Finale -->
+        <div id="c2-step-4" class="space-y-4 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-400">รวมชุดชื่อคลิปดันยอดวิว + แฮชแท็กสำหรับทุกตอนในซีรีส์</p>
+            <button onclick="cat2RunFinale()" id="btn-c2-s4" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold">🏷️ สร้างชื่อคลิป & แฮชแท็กทั้งซีรีส์</button>
+          </div>
+          <div id="c2-step4-out" class="space-y-4 text-xs text-slate-400">กดปุ่มด้านบนหลังจากมีโครงเรื่องขั้นที่ 2 แล้ว</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 3: ช่องขายของ (Multi-Image Viral Soft-Sell Ad) -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat3" class="module-panel space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">หมวดที่ 3 • Multi-Image Viral E-Commerce Ad</span>
+          <h2 class="text-2xl font-bold text-white mt-0.5">🛒 สตูดิโอช่องขายของ (วิเคราะห์หลายรูป + ละครสั้นขายเนียน 4 ฉาก)</h2>
+          <p class="text-xs text-slate-400 mt-1">อัปโหลดรูปสินค้าหลายมุมให้ AI อ่านสเปกจริง → สร้างสคริปต์ 4 ฉาก (ปัญหา → หักมุม → สินค้าโผล่เนียนๆ → ขาย+หักมุมท้าย) + ชื่อคลิป แคปชัน แฮชแท็ก</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="cat3LoadExample()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-emerald-300 font-medium">
+            📖 โหลดตัวอย่าง จักรยาน KINGKONG
+          </button>
+          <button onclick="openJsonImportModal('cat3')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-medium">
+            📥 วาง JSON จาก Claude
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Multi-Image Upload & Vision -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-emerald-300">📸 1. อัปโหลดรูปสินค้า (หลายรูปได้)</h3>
+            <span id="c3-img-count" class="text-[11px] text-slate-400">0 รูป</span>
+          </div>
+
+          <div onclick="document.getElementById('c3-img-input').click()" class="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-xl p-5 text-center cursor-pointer bg-slate-950/60 transition">
+            <input id="c3-img-input" type="file" accept="image/*" multiple onchange="cat3UploadImages(event)" class="hidden" />
+            <div class="text-2xl mb-1">🖼️</div>
+            <div class="text-xs font-semibold text-white">คลิกเพื่อเลือกรูปสินค้าหลายรูป</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">ใส่ได้ทั้งรูปสินค้าหลายมุม รูปสเปก และรูปหน้าสินค้า/ราคา (สูงสุด 10 รูป)</div>
+          </div>
+
+          <div id="c3-img-gallery" class="grid grid-cols-3 gap-2"></div>
+
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">ข้อมูลเพิ่มเติมจากผู้ขาย (เช่น ราคาโปรฯ / เก็บเงินปลายทาง)</label>
+            <input id="c3-extra-note" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="เช่น ราคาเริ่มต้น 1,590 บาท เก็บเงินปลายทางได้" />
+          </div>
+
+          <button onclick="cat3AnalyzeImages()" id="btn-c3-vision" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20">
+            🔍 ให้ AI วิเคราะห์ข้อมูลสินค้าจากรูปทั้งหมด
           </button>
         </div>
 
-        <div id="shots-container" class="space-y-4">
-          <!-- Empty State -->
-          <div id="shots-empty-state" class="bg-gray-900/50 border border-dashed border-gray-800 rounded-2xl p-12 text-center">
-            <div class="w-16 h-16 mx-auto rounded-full bg-gray-800/80 flex items-center justify-center text-3xl mb-4">🎬</div>
-            <h4 class="text-base font-semibold text-gray-300 mb-1">ยังไม่มีช็อตในโปรเจกต์</h4>
-            <p class="text-sm text-gray-500 max-w-md mx-auto mb-6">สร้างโปรเจกต์ใหม่และใช้ปุ่ม "ให้ AI แต่งบท & แบ่งช็อต" เพื่อสร้างชุดช็อต 10-15 วินาทีที่ต่อเรื่องกันอย่างสมบูรณ์</p>
-            <button onclick="openNewProjectModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-all">
-              เริ่มสร้างโปรเจกต์แรก
-            </button>
-          </div>
-        </div>
-      </div>
+        <!-- Product Specs & Ad Settings -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-3.5">
+          <h3 class="text-sm font-bold text-white">🛍️ 2. ข้อมูลสินค้าจริง & ตั้งค่าสไตล์โฆษณา</h3>
 
-    </section>
-
-    <!-- TAB 2: DIRECT SEEDANCE 2.0 GENERATOR -->
-    <section id="tab-generator" class="space-y-6 hidden">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Controls Column -->
-        <div class="lg:col-span-7 bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-5">
-          <div class="flex items-center justify-between border-b border-gray-800 pb-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                <span>⚡</span> Seedance 2.0 Direct Video Engine
-              </h2>
-              <p class="text-xs text-gray-400">สร้างวิดีโอ 10-15 วินาที พร้อมเสียงสังเคราะห์ตรงกับการเคลื่อนไหว</p>
-            </div>
-            <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800">
-              Direct API
-            </span>
-          </div>
-
-          <!-- Prompt Input -->
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <label class="text-sm font-medium text-gray-300">Prompt กำกับภาพ & มุมกล้อง (พิมพ์ภาษาไทยหรืออังกฤษได้เลย)</label>
-              <button onclick="enhancePromptWithAI()" class="text-xs text-purple-400 hover:text-purple-300 flex items-center gap-1 font-medium">
-                <span>🪄</span> ขัดเกลาเป็น Seedance Master Prompt
-              </button>
-            </div>
-            <textarea id="gen-prompt" rows="3" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-600 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none transition-all" placeholder="พิมพ์เป็นภาษาไทยได้เลย เช่น ชายไทยเดินในป่าริมน้ำตกตอนพระอาทิตย์ตกดิน แสงสีทองสวยงาม"></textarea>
-            <p class="text-[11px] text-gray-400 mt-1">💡 รองรับภาษาไทย 100%: ระบบจะอ่านและแปลงเป็นคำสั่ง Seedance 2.0 สไตล์ผู้กำกับภาพยนตร์ให้อัตโนมัติ</p>
-          </div>
-
-          <!-- Thai Voiceover & Speech Input -->
-          <div class="bg-gray-950/80 p-3.5 rounded-xl border border-gray-800 space-y-2">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <span>🗣️</span> บทพูดภาษาไทย (ให้วิดีโอพูดภาษาไทยได้)
-              </label>
-              <button type="button" onclick="testPlayThaiSpeech()" class="text-xs text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1">
-                <span>🔊</span> ทดลองฟังเสียงพูดไทย
-              </button>
-            </div>
-            <input type="text" id="gen-speech-text" class="w-full bg-gray-900 border border-gray-800 rounded-lg p-2.5 text-xs text-gray-100 placeholder-gray-500 focus:border-emerald-500 outline-none" placeholder="พิมพ์ประโยคที่ต้องการให้วิดีโอพูด เช่น สวัสดีครับ ยินดีต้อนรับสู่การเดินทางในสยาม">
-            <p class="text-[11px] text-gray-400">ระบบจะสังเคราะห์เสียงพูดภาษาไทยแท้ และพากย์เสียงลงในไฟล์วิดีโอ MP4 ให้อัตโนมัติ</p>
-          </div>
-
-          <!-- Camera Movement Presets -->
-          <div>
-            <label class="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-2">คำสั่งมุมกล้อง (Camera Motion Preset)</label>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <button onclick="insertCameraPrompt('Cinematic wide establishing shot, slow drone drift downwards')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                🚁 Drone Drift
-              </button>
-              <button onclick="insertCameraPrompt('Smooth gimbal medium tracking shot, moving forward with subject')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                🚶 Tracking Push
-              </button>
-              <button onclick="insertCameraPrompt('Dramatic low-angle close-up, sharp eye focus, shallow depth of field')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                🔍 Low-Angle Close-Up
-              </button>
-              <button onclick="insertCameraPrompt('Dynamic 180-degree arc orbit around character, golden rim light')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                🔄 Orbit 180°
-              </button>
-              <button onclick="insertCameraPrompt('FPV cinematic fast dash, motion blur on foreground edges')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                ⚡ FPV Action Dash
-              </button>
-              <button onclick="insertCameraPrompt('Static master shot, calm breeze, rustling leaves in background')" class="px-2.5 py-1.5 bg-gray-950 hover:bg-gray-800 border border-gray-800 rounded-lg text-xs text-gray-300 text-left transition-all">
-                🧘 Calm Static Focus
-              </button>
-            </div>
-          </div>
-
-          <!-- Reference Image (Multimodal @Image1) -->
-          <div>
-            <label class="text-xs font-medium text-gray-400 uppercase tracking-wider block mb-2">ภาพอ้างอิงใบหน้า / ตัวละคร (Reference Image - @Image1)</label>
-            <div class="flex items-center gap-4">
-              <div id="gen-ref-preview" class="w-20 h-20 rounded-xl bg-gray-950 border border-gray-800 flex items-center justify-center overflow-hidden flex-shrink-0">
-                <span class="text-gray-600 text-xs">ไม่มีภาพ</span>
-              </div>
-              <div class="flex-1">
-                <input type="file" id="gen-ref-input" accept="image/*" onchange="handleDirectRefUpload(event)" class="hidden">
-                <button onclick="document.getElementById('gen-ref-input').click()" class="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-medium rounded-lg border border-gray-700 transition-all flex items-center gap-1.5 mb-1.5">
-                  <span>📷</span> อัปโหลดรูปอ้างอิงตัวละคร
-                </button>
-                <p class="text-xs text-gray-500">โมเดล Seedance 2.0 จะคุมหน้าตาและชุดของตัวละครให้ตรงกับรูปนี้ 100%</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Parameters Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-2 border-t border-gray-800">
-            <!-- Duration -->
-            <div>
-              <label class="text-xs text-gray-400 block mb-1">ความยาว (Duration)</label>
-              <select id="gen-duration" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-xs rounded-lg px-2.5 py-2 outline-none focus:border-cyan-500">
-                <option value="10" selected>10 วินาที (มาตรฐาน Seedance 2.0)</option>
-                <option value="15">15 วินาที (ช็อตยาวพิเศษ)</option>
-                <option value="5">5 วินาที (ช็อตสั้น)</option>
-                <option value="30">30 วินาที (Seedance 2.5)</option>
-              </select>
-            </div>
-
-            <!-- Aspect Ratio -->
-            <div>
-              <label class="text-xs text-gray-400 block mb-1">สัดส่วนภาพ (Aspect Ratio)</label>
-              <select id="gen-ratio" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-xs rounded-lg px-2.5 py-2 outline-none focus:border-cyan-500">
-                <option value="16:9" selected>16:9 แนวนอน (YouTube)</option>
-                <option value="9:16">9:16 แนวตั้ง (TikTok / Shorts)</option>
-                <option value="1:1">1:1 จัตุรัส</option>
-              </select>
-            </div>
-
-            <!-- Audio Sync -->
-            <div>
-              <label class="text-xs text-gray-400 block mb-1">เสียงสังเคราะห์ (Audio)</label>
-              <select id="gen-audio" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-xs rounded-lg px-2.5 py-2 outline-none focus:border-cyan-500">
-                <option value="true" selected>เปิดเสียงตรงกับภาพ (Audio Sync)</option>
-                <option value="false">ปิดเสียง (วิดีโออย่างเดียว)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Generate Action Button -->
-          <div class="pt-2">
-            <button onclick="startDirectGeneration()" id="btn-start-gen" class="w-full py-3 bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-cyan-500/25 transition-all flex items-center justify-center gap-2">
-              <span>🚀</span> สร้างวิดีโอด้วยโมเดล Seedance 2.0
-            </button>
-          </div>
-
-        </div>
-
-        <!-- Output Column -->
-        <div class="lg:col-span-5 bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col justify-between space-y-4">
-          <div>
-            <h3 class="text-base font-bold text-white mb-1 flex items-center justify-between">
-              <span>ผลลัพธ์วิดีโอ (Video Output)</span>
-              <span id="gen-status-badge" class="text-xs font-normal text-gray-400">พร้อมใช้งาน</span>
-            </h3>
-            <p class="text-xs text-gray-500 mb-4">วิดีโอที่เจนเสร็จจะถูกดาวน์โหลดลงเครื่องที่โฟลเดอร์ <code class="text-cyan-400">outputs/</code> อัตโนมัติ</p>
-
-            <!-- Video Player Box -->
-            <div id="gen-video-container" class="aspect-video bg-gray-950 border border-gray-800 rounded-xl overflow-hidden flex items-center justify-center relative">
-              <div id="gen-video-placeholder" class="text-center p-6">
-                <div class="w-12 h-12 rounded-full bg-gray-900 flex items-center justify-center text-2xl mx-auto mb-2 text-gray-600">📽️</div>
-                <p class="text-xs text-gray-500">ยังไม่มีวิดีโอที่ถูกสร้าง</p>
-              </div>
-
-              <!-- Loading Indicator -->
-              <div id="gen-loading-box" class="absolute inset-0 bg-gray-950/95 flex flex-col items-center justify-center p-6 hidden">
-                <div class="w-12 h-12 border-4 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin mb-4"></div>
-                <h4 id="gen-loading-title" class="text-sm font-semibold text-white mb-1">Seedance 2.0 กำลังเจนวิดีโอ...</h4>
-                <p id="gen-loading-desc" class="text-xs text-gray-400 text-center mb-4">กำลังคำนวณการเคลื่อนไหว แสง และเสียงสังเคราะห์ (10-15 วินาที)</p>
-                <div class="w-full bg-gray-800 h-2 rounded-full overflow-hidden">
-                  <div id="gen-progress-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full w-5 transition-all duration-300"></div>
-                </div>
-                <span id="gen-progress-text" class="text-xs text-cyan-400 mt-2 font-mono">5%</span>
-              </div>
-
-              <!-- The Actual Video Element -->
-              <video id="gen-video-player" controls class="w-full h-full object-cover hidden"></video>
-            </div>
-          </div>
-
-          <!-- Video Details & Actions -->
-          <div id="gen-actions-box" class="space-y-3 hidden">
-            <div class="flex items-center justify-between text-xs text-gray-400 border-t border-gray-800 pt-3">
-              <span id="gen-meta-duration">10 วินาที</span>
-              <span id="gen-meta-date">สร้างเมื่อสักครู่</span>
+              <label class="text-xs text-slate-300 block mb-1">ชื่อสินค้า / รุ่น *</label>
+              <input id="c3-prod-name" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="เช่น จักรยานแม่บ้าน KINGKONG รุ่น UT2401WH" />
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <a id="btn-download-video" href="#" download class="py-2 px-3 bg-gray-800 hover:bg-gray-700 text-white text-xs font-semibold rounded-lg text-center transition-all block">
-                💾 เซฟลงเครื่อง
-              </a>
-              <button onclick="addResultToCurrentProject()" class="py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg text-center transition-all">
-                ➕ นำเข้าไทม์ไลน์
+              <div>
+                <label class="text-xs text-slate-300 block mb-1">ราคาจริง</label>
+                <input id="c3-prod-price" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="1,590 บาท" />
+              </div>
+              <div>
+                <label class="text-xs text-slate-300 block mb-1">ราคาหน้าปก</label>
+                <input id="c3-prod-masked" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="159X.-" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-300 block mb-1">จุดเด่น & ลักษณะจริงจากรูปภาพ (ใช้อ้างอิงในฉาก 3–4)</label>
+            <textarea id="c3-prod-specs" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100" placeholder="เช่น ขนาด 24 นิ้ว สีขาว ตะกร้าหน้าสานสีน้ำตาล เบาะน้ำตาล เบาะซ้อนท้ายน้ำตาล ขาตั้งข้าง เก็บเงินปลายทางได้"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">สไตล์ภาพโฆษณา</label>
+              <select id="c3-style" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="โฆษณาทีวีไทยยุค 90 ภาพสีเพี้ยนเหมือนเทปวิดีโอ มีเส้นสแกน ภาพสั่นเล็กน้อย" selected>โฆษณาทีวีไทยยุค 90 (VHS)</option>
+                <option value="ละครสั้นคอมเมดี้ไทยสมจริง แสงธรรมชาติ เหมือนถ่ายจากมือถือ">ละครสั้นคอมเมดี้สมจริง</option>
+                <option value="ภาพยนตร์โฆษณาคมชัด 4K โทนสีสดใส สบายตา">ภาพยนตร์โฆษณายุคใหม่ 4K</option>
+                <option value="สไตล์สารคดีบ้านๆ ชนบทไทยอบอุ่น สมจริง">ชนบทไทยอบอุ่นสมจริง</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">ภาษาพูด / สำเนียง</label>
+              <select id="c3-dialect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="ภาษาอีสาน" selected>ภาษาอีสาน (ฮาเป็นกันเอง)</option>
+                <option value="ภาษากลาง">ภาษากลาง (ธรรมชาติ)</option>
+                <option value="ภาษาเหนือ">ภาษาเหนือ (คำเมือง)</option>
+                <option value="ภาษาใต้">ภาษาใต้ (แหลงใต้)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">ความยาวต่อฉาก</label>
+              <select id="c3-scene-sec" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+                <option value="8" selected>8 วินาที (4 ฉาก = 32 วิ)</option>
+                <option value="10">10 วินาที (4 ฉาก = 40 วิ)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">กลุ่มตัวละครหลัก</label>
+              <input id="c3-chars" type="text" value="เมียวัย 45 / ผัววัย 50 / ลูกสาววัย 25" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-amber-300 pt-4 cursor-pointer">
+              <input id="c3-notext" type="checkbox" checked class="rounded accent-emerald-500" />
+              <span>ห้ามมีตัวหนังสือ ซับไตเติล หรือโลโก้ซ้อนบนจอ</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-800">
+            <button onclick="cat3CopyPrompt()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+              📋 คัดลอก Prompt ไปวางใน Claude
+            </button>
+            <button onclick="cat3GenerateScript()" id="btn-c3-gen" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/25">
+              ✨ สร้างสคริปต์ขายของเนียนๆ 4 ฉาก
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cat 3 Output -->
+      <div id="c3-result" class="space-y-5 hidden"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODULE 4: วิเคราะห์คลิป ถอดข้อความ & ตัดต่อ -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat4" class="module-panel space-y-6 hidden">
+      <div>
+        <span class="text-xs font-semibold text-sky-400 uppercase tracking-wider">หมวดที่ 4 • Video-to-Text, Analyzer & Text-Based Editor</span>
+        <h2 class="text-2xl font-bold text-white mt-0.5">✂️ วิเคราะห์คลิป ถอดวิดีโอเป็นข้อความ & ตัดต่อคลิป</h2>
+        <p class="text-xs text-slate-400 mt-1">อัปโหลดคลิป → ถอดเสียงพร้อมเวลา → คัดลอกข้อความง่ายใน 1 คลิก → ติ๊กลบ/เลือกท่อนที่ต้องการแล้วให้ FFmpeg ตัดต่อคลิปเรียบร้อยทันที</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Upload & Player -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-sky-300">📹 1. อัปโหลดวิดีโอต้นฉบับ</h3>
+            <span id="c4-file-meta" class="text-[11px] text-slate-400">ยังไม่ได้เลือกไฟล์</span>
+          </div>
+
+          <input id="c4-video-input" type="file" accept="video/*,audio/*" onchange="cat4UploadVideo(event)" class="hidden" />
+          <button onclick="document.getElementById('c4-video-input').click()" class="w-full py-3 rounded-xl border-2 border-dashed border-slate-700 hover:border-sky-500 bg-slate-950/70 text-xs font-semibold text-white transition">
+            📁 คลิกเพื่ออัปโหลดวิดีโอ (MP4, MOV, MKV, WEBM, MP3)
+          </button>
+
+          <video id="c4-player" controls class="w-full aspect-video rounded-xl bg-black border border-slate-800 hidden"></video>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">ภาษาในคลิป</label>
+              <select id="c4-lang" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                <option value="auto" selected>ตรวจจับอัตโนมัติ</option>
+                <option value="th">ไทย</option>
+                <option value="en">อังกฤษ</option>
+                <option value="zh">จีน</option>
+                <option value="ja">ญี่ปุ่น</option>
+                <option value="ko">เกาหลี</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button onclick="cat4Transcribe()" id="btn-c4-stt" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                🎙️ ถอดเสียงเป็นข้อความ
               </button>
             </div>
           </div>
 
-          <!-- Recent Outputs Library -->
-          <div class="border-t border-gray-800 pt-3">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">วิดีโอที่เคยเจนในเครื่อง</h4>
-            <div id="recent-outputs-list" class="max-h-36 overflow-y-auto space-y-1.5 custom-scrollbar text-xs">
-              <!-- Injected from API -->
+          <!-- Manual SRT Import -->
+          <details class="bg-slate-950/60 border border-slate-800 rounded-xl p-3 text-xs">
+            <summary class="cursor-pointer text-slate-300 font-medium">📄 หรือวางไฟล์ซับ .SRT เอง (ใช้ตัดต่อได้ทันทีแม้ไม่มี API Key)</summary>
+            <textarea id="c4-srt-paste" rows="3" class="w-full mt-2 bg-slate-900 border border-slate-700 rounded-lg p-2 text-[11px] font-mono text-slate-200" placeholder="1&#10;00:00:00,000 --> 00:00:04,000&#10;ข้อความตัวอย่างช่วงที่ 1"></textarea>
+            <button onclick="cat4ParseSrt()" class="mt-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold">นำเข้า .SRT</button>
+          </details>
+        </div>
+
+        <!-- Transcript, Easy Copy & AI Analysis -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">📝 2. ข้อความที่ถอดได้ & คัดลอกง่าย</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="cat4CopyText(false)" class="px-2.5 py-1.5 rounded-lg bg-sky-900/60 hover:bg-sky-800/70 border border-sky-700 text-[11px] text-sky-200 font-semibold">📋 คัดลอกข้อความล้วน</button>
+              <button onclick="cat4CopyText(true)" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200">⏱️ คัดลอกพร้อมเวลา</button>
+              <button onclick="cat4DownloadSrt()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200">💾 โหลด .SRT</button>
+              <button onclick="cat4SendToCat5()" class="px-2.5 py-1.5 rounded-lg bg-indigo-900/60 hover:bg-indigo-800 border border-indigo-700 text-[11px] text-indigo-200 font-semibold">🌐 ส่งไปแปลภาษา (หมวด 5)</button>
             </div>
           </div>
 
+          <textarea id="c4-fulltext" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 leading-relaxed" placeholder="ข้อความที่ถอดจากวิดีโอจะปรากฏที่นี่ สามารถแก้ไขหรือกดปุ่มคัดลอกด้านบนได้ทันที..."></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button onclick="cat4Analyze()" id="btn-c4-analyze" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold">
+              🧠 วิเคราะห์โครงสร้างคลิป & Hook ด้วย AI
+            </button>
+            <button onclick="cat4AddManualSegment()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
+              + เพิ่มช่วงเวลาตัดต่อเอง
+            </button>
+          </div>
+
+          <div id="c4-analysis-box" class="hidden p-4 rounded-xl bg-indigo-950/40 border border-indigo-800/70 space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Text-Based Video Editor -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">✂️ 3. ตัดต่อวิดีโอจากข้อความ (ติ๊ก ☑️ ช่วงที่ต้องการเก็บ / เอาติ๊กออกเพื่อตัดท่อนนั้นทิ้ง)</h3>
+            <p class="text-[11px] text-slate-400">คลิกที่ปุ่มเวลาเพื่อข้ามไปดูภาพจริงในวิดีโอ และปรับเวลาเริ่ม-จบได้ละเอียดเป็นทศนิยมวินาที</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="c4-cut-ratio" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+              <option value="original" selected>สัดส่วนต้นฉบับ</option>
+              <option value="9:16">ครอปเป็น 9:16 แนวตั้ง</option>
+              <option value="16:9">ครอปเป็น 16:9 แนวนอน</option>
+            </select>
+            <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-950 px-2.5 py-2 rounded-lg border border-slate-800">
+              <input id="c4-cut-burnsub" type="checkbox" class="accent-sky-500" />
+              <span>ฝังซับลงคลิปที่ตัด</span>
+            </label>
+            <button onclick="cat4RenderCut()" id="btn-c4-cut" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-sky-600/25">
+              ✂️ ตัดต่อและเรนเดอร์คลิป MP4
+            </button>
+          </div>
         </div>
 
+        <div id="c4-segments-list" class="space-y-2 max-h-80 overflow-y-auto custom-scroll text-xs text-slate-400">
+          ยังไม่มีช่วงเวลา — กดถอดเสียง หรือกด "+ เพิ่มช่วงเวลาตัดต่อเอง" เพื่อเริ่มตัดต่อคลิปได้เลย
+        </div>
+
+        <!-- Cut Output Preview -->
+        <div id="c4-cut-output" class="hidden pt-3 border-t border-slate-800 space-y-3"></div>
       </div>
     </section>
 
-    <!-- TAB 3: DREAMINA WEB ASSISTANT (FREE OPTION) -->
-    <section id="tab-dreamina" class="space-y-6 hidden">
-      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-6">
-        <div class="border-b border-gray-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-xl font-bold text-white">✨ ผู้ช่วย Dreamina (即梦 2.0) - โควต้าฟรี 100%</h2>
-              <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">ใช้ฟรีตลอดชีพ</span>
+    <!-- ===================================================================== -->
+    <!-- MODULE 5: แปลภาษาจากวิดีโอ + ใส่ซับทุกภาษา + ปิดเสียงพูดต้นฉบับ -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat5" class="module-panel space-y-6 hidden">
+      <div>
+        <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wider">หมวดที่ 5 • Video Translator, Multilingual Subtitles & Vocal Removal</span>
+        <h2 class="text-2xl font-bold text-white mt-0.5">🌐 แปลภาษาจากวิดีโอ ใส่ซับทุกภาษา & ปิดเสียงพูดต้นฉบับ</h2>
+        <p class="text-xs text-slate-400 mt-1">ถอดเสียงและแปลได้ทุกภาษา • คัดลอกข้อความไปใช้ง่าย • ปิดเสียงต้นฉบับหรือตัดเฉพาะเสียงพูด • ฝังซับไทย/2 ภาษา และพากย์ทับภาษาใหม่ด้วย AI</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Source Video & Language Controls -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-indigo-300">🎥 1. วิดีโอ & ภาษาที่ต้องการแปล</h3>
+            <span id="c5-file-meta" class="text-[11px] text-slate-400">ยังไม่ได้เลือกไฟล์</span>
+          </div>
+
+          <input id="c5-video-input" type="file" accept="video/*" onchange="cat5UploadVideo(event)" class="hidden" />
+          <button onclick="document.getElementById('c5-video-input').click()" class="w-full py-3 rounded-xl border-2 border-dashed border-slate-700 hover:border-indigo-500 bg-slate-950/70 text-xs font-semibold text-white transition">
+            📁 อัปโหลดวิดีโอต้นฉบับ (ภาษาอะไรก็ได้)
+          </button>
+
+          <video id="c5-player" controls class="w-full aspect-video rounded-xl bg-black border border-slate-800 hidden"></video>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">ภาษาต้นฉบับ</label>
+              <select id="c5-src-lang" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                <option value="auto" selected>ตรวจจับอัตโนมัติ</option>
+                <option value="English">อังกฤษ</option>
+                <option value="Chinese">จีน</option>
+                <option value="Japanese">ญี่ปุ่น</option>
+                <option value="Korean">เกาหลี</option>
+                <option value="Thai">ไทย</option>
+                <option value="French">ฝรั่งเศส</option>
+                <option value="Spanish">สเปน</option>
+              </select>
             </div>
-            <p class="text-sm text-gray-400 mt-1">Dreamina (即梦) ให้แต้มฟรีรายวันสำหรับการสร้างคลิป Seedance 2.0 (10-15 วินาที) โดยไม่ต้องเสียเงินซื้อ API</p>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">แปลเป็นภาษา (พิมพ์เพิ่มได้)</label>
+              <input id="c5-tgt-lang" list="c5-lang-list" value="Thai (ภาษาไทย)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white" />
+              <datalist id="c5-lang-list">
+                <option value="Thai (ภาษาไทย)"></option>
+                <option value="English (ภาษาอังกฤษ)"></option>
+                <option value="Chinese Simplified (ภาษาจีนกลาง)"></option>
+                <option value="Japanese (ภาษาญี่ปุ่น)"></option>
+                <option value="Korean (ภาษาเกาหลี)"></option>
+                <option value="Vietnamese (ภาษาเวียดนาม)"></option>
+                <option value="Lao (ภาษาลาว)"></option>
+                <option value="French (ภาษาฝรั่งเศส)"></option>
+                <option value="German (ภาษาเยอรมัน)"></option>
+                <option value="Spanish (ภาษาสเปน)"></option>
+                <option value="Russian (ภาษารัสเซีย)"></option>
+                <option value="Arabic (ภาษาอาหรับ)"></option>
+              </datalist>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <a href="https://dreamina.capcut.com" target="_blank" class="px-4 py-2 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white text-sm font-semibold rounded-xl shadow-md transition-all flex items-center gap-1.5">
-              <span>🌐</span> เปิดเว็บ Dreamina (Global)
-            </a>
-            <a href="https://jimeng.jianying.com" target="_blank" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium rounded-xl border border-gray-700 transition-all flex items-center gap-1.5">
-              <span>🇨🇳</span> เปิดเว็บ 即梦 (Jimeng)
-            </a>
-          </div>
-        </div>
 
-        <!-- 3 Simple Steps -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4 space-y-2">
-            <div class="w-7 h-7 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-bold flex items-center justify-center text-xs">1</div>
-            <h4 class="text-sm font-semibold text-white">คัดลอก Master Prompt</h4>
-            <p class="text-xs text-gray-400">ระบบจะจัดรูปแบบ Prompt สไตล์ผู้กำกับ Seedance 2.0 (พร้อมมุมกล้องและแสง) ให้กดก็อปปี้ได้ทันทีในคลิกเดียว</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="cat5Transcribe()" id="btn-c5-stt" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-sky-300 font-semibold">
+              🎙️ 1. ถอดเสียงต้นฉบับ
+            </button>
+            <button onclick="cat5Translate()" id="btn-c5-trans" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-bold">
+              🌐 2. แปลภาษาทั้งหมด
+            </button>
           </div>
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4 space-y-2">
-            <div class="w-7 h-7 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-bold flex items-center justify-center text-xs">2</div>
-            <h4 class="text-sm font-semibold text-white">วางใน Dreamina & กดเจนฟรี</h4>
-            <p class="text-xs text-gray-400">วาง Prompt บนหน้าเว็บ Dreamina เลือกโหมด Video 2.0 (Seedance) ความยาว 10-15s แล้วกดสร้าง</p>
-          </div>
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4 space-y-2">
-            <div class="w-7 h-7 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 font-bold flex items-center justify-center text-xs">3</div>
-            <h4 class="text-sm font-semibold text-white">ลากไฟล์ MP4 กลับมาวางในสตูดิโอ</h4>
-            <p class="text-xs text-gray-400">เมื่อดาวน์โหลดวิดีโอจาก Dreamina ลงเครื่องแล้ว ลากมาวางในช่องช็อต สตูดิโอจะประกอบคลิปเข้าไทม์ไลน์ทันที</p>
-          </div>
-        </div>
 
-        <!-- Drag & Drop Importer Zone -->
-        <div class="border-2 border-dashed border-gray-800 hover:border-cyan-500 rounded-2xl p-8 text-center transition-all bg-gray-950/60" id="dreamina-dropzone">
-          <input type="file" id="dreamina-file-input" accept="video/mp4,video/webm" onchange="handleDreaminaVideoUpload(event)" class="hidden">
-          <div class="w-12 h-12 rounded-full bg-gray-900 border border-gray-800 flex items-center justify-center text-2xl mx-auto mb-3 text-cyan-400">📥</div>
-          <h4 class="text-base font-semibold text-white mb-1">ลากไฟล์วิดีโอ MP4 จาก Dreamina มาวางที่นี่</h4>
-          <p class="text-xs text-gray-500 mb-4">หรือคลิกเพื่อเลือกไฟล์จากคอมพิวเตอร์ของคุณ</p>
-          <button onclick="document.getElementById('dreamina-file-input').click()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white text-xs font-medium rounded-lg border border-gray-700 transition-all">
-            เลือกไฟล์วิดีโอจากคอม
+          <!-- Audio Removal & Dubbing Controls -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="text-xs font-bold text-rose-300">🔇 จัดการเสียงพูดต้นฉบับ & พากย์ทับ</div>
+            <div>
+              <label class="text-[11px] text-slate-400 block mb-1">เสียงพูดจากวิดีโอต้นฉบับ</label>
+              <select id="c5-audio-mode" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white">
+                <option value="mute" selected>🔇 ปิดเสียงพูด/เสียงต้นฉบับทั้งหมด (Mute 100%)</option>
+                <option value="vocal_remove">🎵 ตัดลดเฉพาะเสียงคนพูด แต่เก็บดนตรี/ซาวด์ฉากไว้</option>
+                <option value="keep">🔊 คงเสียงต้นฉบับไว้</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer">
+              <input id="c5-dub-enable" type="checkbox" onchange="document.getElementById('c5-dub-opts').classList.toggle('hidden', !this.checked)" class="accent-emerald-500" />
+              <span>🗣️ พากย์เสียงภาษาที่แปลทับลงวิดีโอด้วย AI (Edge-TTS ฟรี)</span>
+            </label>
+            <div id="c5-dub-opts" class="hidden grid grid-cols-2 gap-2">
+              <select id="c5-dub-voice" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white voice-select"></select>
+              <select id="c5-dub-rate" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="-10%">ช้าลง (-10%)</option>
+                <option value="+0%">ปกติ (+0%)</option>
+                <option value="+10%" selected>กระชับ (+10%)</option>
+                <option value="+20%">เร็ว (+20%)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Subtitle Style Controls -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 text-xs font-bold text-cyan-300 cursor-pointer">
+                <input id="c5-burn-sub" type="checkbox" checked class="accent-cyan-500" />
+                <span>💬 ฝังซับไตเติลลงในวิดีโอ (Hardsub)</span>
+              </label>
+              <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                <input id="c5-bilingual" type="checkbox" class="accent-cyan-500" />
+                <span>โชว์ 2 ภาษา</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <label class="text-[10px] text-slate-400">ฟอนต์ไทย</label>
+                <select id="c5-font" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white">
+                  <option value="Prompt" selected>Prompt (รองรับ 24 ชม.)</option>
+                  <option value="Sarabun">Sarabun (สารคดี)</option>
+                  <option value="Leelawadee UI">Leelawadee UI</option>
+                  <option value="Tahoma">Tahoma</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400">ขนาด</label>
+                <input id="c5-fontsize" type="number" value="44" min="20" max="90" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white" />
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-400">ตำแหน่ง</label>
+                <select id="c5-pos" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-white">
+                  <option value="bottom" selected>ล่าง</option>
+                  <option value="middle">กลาง</option>
+                  <option value="top">บน</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center gap-4 text-[11px]">
+              <label class="flex items-center gap-1.5">สีซับ <input id="c5-color" type="color" value="#FFE600" class="w-6 h-5 bg-transparent border-0" /></label>
+              <label class="flex items-center gap-1.5">สีขอบ <input id="c5-outline" type="color" value="#000000" class="w-6 h-5 bg-transparent border-0" /></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="c5-boxbg" type="checkbox" checked class="accent-cyan-500" /> กล่องดำโปร่งแสง</label>
+            </div>
+          </div>
+
+          <button onclick="cat5RenderVideo()" id="btn-c5-render" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-500 via-blue-600 to-cyan-600 hover:from-indigo-400 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/30">
+            🎬 เรนเดอร์วิดีโอแปลภาษา + ซับ + เสียงใหม่
           </button>
         </div>
 
+        <!-- Translation Editor & Copy Column -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-white">📝 2. ตารางซับต้นฉบับ ↔ คำแปล (แก้ไขและคัดลอกได้ทุกบรรทัด)</h3>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="cat5Copy('translated')" class="px-2.5 py-1.5 rounded-lg bg-indigo-900/60 hover:bg-indigo-800 border border-indigo-700 text-[11px] text-indigo-200 font-semibold">📋 คัดลอกคำแปลทั้งหมด</button>
+                <button onclick="cat5Copy('both')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200">📋 คัดลอก 2 ภาษา</button>
+                <button onclick="cat5DownloadSrt()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200">💾 โหลด .SRT คำแปล</button>
+                <button onclick="cat5AddRow()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-emerald-300">+ เพิ่มบรรทัด</button>
+              </div>
+            </div>
+
+            <div id="c5-segments-list" class="space-y-2 max-h-[420px] overflow-y-auto custom-scroll text-xs text-slate-400">
+              อัปโหลดวิดีโอแล้วกด "🎙️ 1. ถอดเสียงต้นฉบับ" หรือกด "+ เพิ่มบรรทัด" เพื่อใส่ซับและเรนเดอร์ทดสอบได้เลย
+            </div>
+          </div>
+
+          <div id="c5-render-output" class="hidden glass-card rounded-2xl p-5 space-y-3"></div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 4: HARDWARE SPEC & GUIDE -->
-    <section id="tab-hardware" class="space-y-6 hidden">
-      <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-6">
+    <!-- ===================================================================== -->
+    <!-- MODULE 6: อัตโนมัติสร้างวิดีโอพากย์เสียง AI รายเฟรมด้วย Claude -->
+    <!-- ===================================================================== -->
+    <section id="mod-cat6" class="module-panel space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-white flex items-center gap-2">
-            <span>💻</span> สเปกเครื่องและการรองรับ AI Video
-          </h2>
-          <p class="text-xs text-gray-400">ตรวจสอบความพร้อมของฮาร์ดแวร์และการรันโมเดล Seedance 2.0 / Dreamina บนคอมของคุณ</p>
+          <span class="text-xs font-semibold text-cyan-400 uppercase tracking-wider">หมวดที่ 6 • Claude Frame-by-Frame Auto Video & AI Voiceover</span>
+          <h2 class="text-2xl font-bold text-white mt-0.5">🤖 สร้างวิดีโออัตโนมัติ + พากย์เสียง AI รายเฟรมจาก Claude</h2>
+          <p class="text-xs text-slate-400 mt-1">ให้ Claude วางแผนและเขียนบททีละเฟรม → เจนเสียงพากย์ AI ฟรี (Edge-TTS) ครบทุกเฟรม → ใส่ภาพ/คลิปแต่ละเฟรม → เรนเดอร์รวมเป็น MP4 พร้อมซับและ BGM</p>
         </div>
-
-        <!-- Hardware Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4">
-            <span class="text-xs text-gray-500 block mb-1">การ์ดจอ (GPU)</span>
-            <h4 class="text-base font-bold text-emerald-400">NVIDIA GeForce GTX 1660 SUPER</h4>
-            <span class="text-xs text-gray-400 block mt-1">VRAM: 6 GB GDDR6</span>
-            <div class="mt-3 text-xs bg-gray-900 p-2 rounded text-gray-300">
-              สถานะ: สเปกทำงานได้ดีเยี่ยมผ่านระบบ Studio เชื่อมต่อ Seedance 2.0
-            </div>
-          </div>
-
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4">
-            <span class="text-xs text-gray-500 block mb-1">หน่วยประมวลผล (CPU)</span>
-            <h4 class="text-base font-bold text-blue-400">AMD Ryzen 5 3600</h4>
-            <span class="text-xs text-gray-400 block mt-1">6 Cores / 12 Threads (3.6 - 4.2 GHz)</span>
-            <div class="mt-3 text-xs bg-gray-900 p-2 rounded text-gray-300">
-              สถานะ: ประมวลผลวิดีโอและควบคุมคิวสตรีมได้รวดเร็ว
-            </div>
-          </div>
-
-          <div class="bg-gray-950 border border-gray-800 rounded-xl p-4">
-            <span class="text-xs text-gray-500 block mb-1">หน่วยความจำ (RAM)</span>
-            <h4 class="text-base font-bold text-purple-400">16 GB DDR4</h4>
-            <span class="text-xs text-gray-400 block mt-1">Dual Channel Memory</span>
-            <div class="mt-3 text-xs bg-gray-900 p-2 rounded text-gray-300">
-              สถานะ: เพียงพอสำหรับการตัดต่อรวมคลิปและเปิดพรีวิว 4K
-            </div>
-          </div>
-        </div>
-
-        <!-- Clear Architectural Explanation -->
-        <div class="bg-gray-950 border border-cyan-900/50 rounded-xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-cyan-400 flex items-center gap-2">
-            <span>ℹ️</span> ความจริงเกี่ยวกับโมเดล Seedance 2.0 / Dreamina ที่ควรรู้
-          </h3>
-          <ul class="space-y-2 text-xs text-gray-300 list-disc pl-5">
-            <li><strong class="text-white">Seedance 2.0 เป็นโมเดลลิขสิทธิ์ระดับ Supercomputer ของ ByteDance:</strong> ไม่มีไฟล์โมเดล <code class="text-cyan-400">.safetensors</code> ปล่อยให้ดาวน์โหลดมารันออฟไลน์แบบ Stable Diffusion เก่า เพราะขนาดของโมเดล DiT วิดีโอระดับนี้ต้องใช้การ์ดจอระดับดาต้าเซ็นเตอร์ (VRAM 24GB–80GB เช่น H100/A100)</li>
-            <li><strong class="text-white">การ์ดจอ GTX 1660 SUPER มี VRAM 6GB:</strong> หากฝืนรันโมเดล AI วิดีโอขนาดใหญ่บนการ์ดจอ 6GB เครื่องจะขึ้นข้อความ <code class="text-red-400">CUDA Out of Memory (OOM)</code> หรือเครื่องค้างทันที</li>
-            <li><strong class="text-white">สถาปัตยกรรมของสตูดิโอนี้ถูกออกแบบมาอย่างถูกต้อง:</strong> ตัวโปรแกรมสตูดิโอและระบบจัดการโปรเจกต์รันอยู่บนคอมพิวเตอร์ของคุณโดยตรง 100% และส่งคำสั่ง Prompt / Multimodal Asset ไปยัง Seedance 2.0 แล้วดึงวิดีโอ 10-15 วินาทีความละเอียด 4K คุณภาพสูงสุดกลับมาเซฟลงในฮาร์ดดิสก์เครื่องคุณทันที ทำให้คอมไม่ร้อน ไม่กระตุก และได้ภาพสวยระดับภาพยนตร์จริง</li>
-          </ul>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- TAB 5: SETTINGS -->
-    <section id="tab-settings" class="space-y-6 hidden">
-      <div class="max-w-2xl bg-gray-900 border border-gray-800 rounded-2xl p-6 shadow-xl space-y-5">
-        <div class="border-b border-gray-800 pb-3">
-          <h2 class="text-xl font-bold text-white flex items-center gap-2">
-            <span>⚙️</span> การตั้งค่าสตูดิโอ (Settings)
-          </h2>
-          <p class="text-xs text-gray-400">กำหนด API Keys สำหรับให้ AI แต่งบทและเจนวิดีโอ (บันทึกเฉพาะในเครื่องคุณ)</p>
-        </div>
-
-        <!-- Gemini API Key -->
-        <div>
-          <label class="text-xs font-semibold uppercase tracking-wider text-gray-300 block mb-1">Gemini API Key (สำหรับแต่งบท & แบ่งช็อตอัตโนมัติ)</label>
-          <input type="password" id="setting-gemini-key" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-600 focus:border-cyan-500 outline-none" placeholder="AIzaSy...">
-          <p class="text-xs text-gray-500 mt-1">รับคีย์ฟรีได้ที่ <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-cyan-400 hover:underline">Google AI Studio</a></p>
-        </div>
-
-        <!-- Seedance API Provider & Key -->
-        <div class="space-y-3 pt-3 border-t border-gray-800">
-          <div>
-            <label class="text-xs font-semibold uppercase tracking-wider text-gray-300 block mb-1">ผู้ให้บริการ Seedance 2.0 API (Provider)</label>
-            <select id="setting-seedance-provider" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-sm rounded-xl p-3 outline-none focus:border-cyan-500">
-              <option value="fal">Fal.ai (bytedance/seedance-2.0 - แนะนำ รองรับ 10s & 15s)</option>
-              <option value="byteplus">BytePlus ModelArk (ทางการของ ByteDance)</option>
-              <option value="kie">Kie.ai (Seedance 2.0 Gateway)</option>
-              <option value="comet">CometAPI</option>
-              <option value="mock">โหมดจำลองสตูดิโอ (Studio Simulator - ไม่ต้องใช้คีย์ ทดสอบ UI ได้ทันที)</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="text-xs font-semibold uppercase tracking-wider text-gray-300 block mb-1">Seedance / Provider API Key</label>
-            <input type="password" id="setting-seedance-key" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-3 text-sm text-gray-100 placeholder-gray-600 focus:border-cyan-500 outline-none" placeholder="fal_key_... หรือคีย์ผู้ให้บริการ">
-            <p class="text-xs text-gray-500 mt-1">หากไม่มีคีย์ สามารถใช้แท็บ "ผู้ช่วย Dreamina (ฟรี)" เพื่อสร้างวิดีโอได้ฟรีโดยไม่ต้องใช้ API Key</p>
-          </div>
-        </div>
-
-        <!-- Default Settings -->
-        <div class="grid grid-cols-2 gap-4 pt-3 border-t border-gray-800">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">ความยาวช็อตเริ่มต้น</label>
-            <select id="setting-default-duration" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-xs rounded-lg p-2.5 outline-none">
-              <option value="10" selected>10 วินาที</option>
-              <option value="15">15 วินาที</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">วัฒนธรรมเริ่มต้น</label>
-            <select id="setting-default-culture" class="w-full bg-gray-950 border border-gray-800 text-gray-200 text-xs rounded-lg p-2.5 outline-none">
-              <option value="thai" selected>ไทยแท้ 100%</option>
-              <option value="western">สากล / ตะวันตก</option>
-              <option value="sci-fi">ไซไฟ / อนาคต</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="pt-3">
-          <button onclick="saveSettings()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl transition-all shadow-md">
-            บันทึกการตั้งค่า
+        <div class="flex flex-wrap gap-2">
+          <button onclick="cat6LoadDemo()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-cyan-300 font-medium">
+            ⚡ โหลดเดโม 3 เฟรม (ทดสอบเรนเดอร์เลย)
           </button>
+          <button onclick="openJsonImportModal('cat6')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-purple-300 font-medium">
+            📥 วาง JSON จาก Claude.ai
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 1: Claude Director Planner -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <h3 class="text-sm font-bold text-cyan-300">🧠 ขั้นที่ 1: ให้ Claude วางบทและแตกเฟรมอัตโนมัติ (หรือรับงานส่งต่อจากหมวด 1 / 2 / 3)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <label class="text-xs text-slate-300 block mb-1">หัวข้อ / เรื่องราวที่ต้องการสร้างคลิป *</label>
+            <input id="c6-topic" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="เช่น เจาะลึกเครื่องบินขับไล่ยุคที่ 6 หรือ นิทานเตือนใจ 3 นาที" />
+          </div>
+          <div class="md:col-span-3">
+            <label class="text-xs text-slate-300 block mb-1">สไตล์ช่อง</label>
+            <input id="c6-style" type="text" value="สารคดีภาพยนตร์สมจริง คมชัด แสงเงาดุดัน" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-xs text-slate-300 block mb-1">จำนวนเฟรม</label>
+            <input id="c6-count" type="number" value="6" min="1" max="30" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-xs text-slate-300 block mb-1">AI สมองคิดบท</label>
+            <select id="c6-provider" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="claude" selected>Claude (Anthropic)</option>
+              <option value="gemini">Gemini (Google)</option>
+              <option value="auto">อัตโนมัติตามตั้งค่า</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button onclick="cat6CopyPrompt()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 font-medium">
+            📋 คัดลอก Prompt ไปสั่งใน Claude.ai
+          </button>
+          <button onclick="cat6AddFrame()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-emerald-300 font-medium">
+            + เพิ่มเฟรมเปล่า
+          </button>
+          <button onclick="cat6GeneratePlan()" id="btn-c6-plan" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-bold shadow-lg shadow-cyan-600/25">
+            🤖 ให้ Claude แตกเฟรมอัตโนมัติ
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Global Voiceover & Render Bar -->
+      <div class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-4">
+            <label class="text-xs text-slate-300 block mb-1">🎙️ เสียงพากย์ AI (ฟรีไม่จำกัด Edge-TTS)</label>
+            <select id="c6-voice" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white voice-select"></select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-xs text-slate-300 block mb-1">ความเร็วพูด</label>
+            <select id="c6-rate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="-15%">ช้า (-15%)</option>
+              <option value="+0%" selected>ปกติ (+0%)</option>
+              <option value="+10%">กระชับ (+10%)</option>
+              <option value="+20%">เร็ว (+20%)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="text-xs text-slate-300 block mb-1">สัดส่วนวิดีโอ</label>
+            <select id="c6-ratio" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="16:9" selected>16:9 YouTube</option>
+              <option value="9:16">9:16 TikTok/Reels</option>
+            </select>
+          </div>
+          <div class="md:col-span-4 flex flex-wrap gap-2">
+            <button onclick="cat6SynthesizeAll()" id="btn-c6-tts-all" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+              🎙️ พากย์เสียงทุกเฟรม
+            </button>
+            <button onclick="cat6RenderVideo()" id="btn-c6-render" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30">
+              🚀 เรนเดอร์วิดีโอ MP4
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-800 text-xs">
+          <label class="flex items-center gap-1.5 cursor-pointer text-cyan-300">
+            <input id="c6-burn-sub" type="checkbox" checked class="accent-cyan-500" />
+            <span>ฝังซับไตเติลภาษาไทยอัตโนมัติ</span>
+          </label>
+          <select id="c6-font" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white">
+            <option value="Prompt" selected>Prompt (รองรับ 24 ชม.)</option>
+            <option value="Sarabun">Sarabun (สารคดี)</option>
+            <option value="Leelawadee UI">Leelawadee UI</option>
+            <option value="Tahoma">Tahoma</option>
+          </select>
+          <label class="flex items-center gap-1.5">สีซับ <input id="c6-sub-color" type="color" value="#FFFFFF" class="w-6 h-5 bg-transparent border-0" /></label>
+          <div class="flex items-center gap-2 ml-auto">
+            <input id="c6-bgm-input" type="file" accept="audio/*" onchange="cat6UploadBgm(event)" class="hidden" />
+            <button onclick="document.getElementById('c6-bgm-input').click()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200">
+              🎵 <span id="c6-bgm-label">เพิ่มเพลงประกอบ (BGM)</span>
+            </button>
+            <label class="flex items-center gap-1 text-[11px] text-slate-400">
+              ดัง <input id="c6-bgm-vol" type="range" min="0.05" max="0.4" step="0.05" value="0.15" class="w-16 accent-cyan-500" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Render Result Box -->
+      <div id="c6-render-output" class="hidden glass-card rounded-2xl p-5 space-y-3"></div>
+
+      <!-- Frame-by-Frame Cards -->
+      <div id="c6-frames-list" class="space-y-4">
+        <div class="glass-card rounded-2xl p-10 text-center text-xs text-slate-400">
+          ยังไม่มีเฟรมในไทม์ไลน์ — พิมพ์หัวข้อแล้วกด "🤖 ให้ Claude แตกเฟรมอัตโนมัติ", กด "⚡ โหลดเดโม 3 เฟรม", หรือส่งสคริปต์มาจากหมวด 1 / 2 / 3 ได้เลยครับ
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- OUTPUTS LIBRARY -->
+    <!-- ===================================================================== -->
+    <section id="mod-outputs" class="module-panel space-y-5 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-white">📂 คลังไฟล์ที่สร้างแล้วในเครื่อง (outputs/)</h2>
+          <p class="text-xs text-slate-400">วิดีโอ MP4 และเสียงพากย์ MP3 ทั้งหมดที่สร้างจากทุกหมวด</p>
+        </div>
+        <button onclick="loadOutputsLibrary()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-white font-semibold">🔄 รีเฟรช</button>
+      </div>
+      <div id="outputs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SETTINGS -->
+    <!-- ===================================================================== -->
+    <section id="mod-settings" class="module-panel space-y-5 hidden">
+      <div>
+        <h2 class="text-2xl font-bold text-white">⚙️ ตั้งค่า API Keys & ค่าเริ่มต้นของสตูดิโอ</h2>
+        <p class="text-xs text-slate-400">คีย์ทั้งหมดเก็บไว้เฉพาะในเครื่องคอมพิวเตอร์ของคุณเท่านั้น (data/settings.json)</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 max-w-3xl space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="text-xs font-semibold text-cyan-300 block mb-1">สมอง AI หลัก (ใช้สำหรับเขียนบท & แปลภาษา)</label>
+            <select id="set-provider" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+              <option value="claude">Claude (Anthropic) — แนะนำ ภาษาไทยธรรมชาติสุด</option>
+              <option value="gemini">Gemini (Google) — มีโควต้าฟรี + ถอดเสียงได้</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-sky-300 block mb-1">ระบบถอดเสียงวิดีโอ (หมวด 4 & 5)</label>
+            <select id="set-stt" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white">
+              <option value="gemini">Gemini Audio STT (แม่นไทย + 100 ภาษา)</option>
+              <option value="groq">Groq Whisper Large-v3-Turbo (เร็วมาก มีฟรี)</option>
+              <option value="openai">OpenAI Whisper</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-3 border-t border-slate-800">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+              <label class="text-xs text-slate-300 block mb-1">Claude API Key (Anthropic — ใช้หลักในหมวด 6 และทุกหมวด)</label>
+              <input id="set-claude-key" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" placeholder="sk-ant-api03-..." />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">รุ่น Claude</label>
+              <input id="set-claude-model" type="text" value="claude-sonnet-4-20250514" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="md:col-span-2">
+              <label class="text-xs text-slate-300 block mb-1">Gemini API Key (Google AI Studio — ถอดเสียงวิดีโอ + วิเคราะห์รูป + เขียนบท)</label>
+              <input id="set-gemini-key" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" placeholder="AIzaSy..." />
+            </div>
+            <div>
+              <label class="text-xs text-slate-300 block mb-1">รุ่น Gemini</label>
+              <input id="set-gemini-model" type="text" value="gemini-2.5-flash" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">Groq API Key (ตัวเลือกเสริมสำหรับ Whisper ถอดเสียงเร็วพิเศษ)</label>
+              <input id="set-groq-key" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="gsk_..." />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">OpenAI API Key (ตัวเลือกเสริมสำหรับ Whisper)</label>
+              <input id="set-openai-key" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="sk-..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-3 border-t border-slate-800">
+          <div class="text-xs font-bold text-emerald-300">🎙️ เสียงพากย์เริ่มต้น (Edge-TTS ฟรีไม่ต้องใช้คีย์)</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">เสียงพากย์เริ่มต้น</label>
+              <select id="set-voice" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white voice-select"></select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">ElevenLabs API Key (เสริม)</label>
+              <input id="set-el-key" type="password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="ไม่ใส่ก็ใช้ Edge-TTS ฟรี" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1">ElevenLabs Voice ID (เสริม)</label>
+              <input id="set-el-voice" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" placeholder="Voice ID" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-800">
+          <p class="text-[11px] text-slate-400">💡 ไม่มี API Key ก็ใช้งานทุกหมวดได้ด้วยปุ่ม "📋 คัดลอก Prompt → 📥 วาง JSON จาก Claude.ai"</p>
+          <button onclick="saveGlobalSettings()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg">💾 บันทึกการตั้งค่า</button>
         </div>
       </div>
     </section>
 
   </main>
 
-  <!-- MODAL: NEW PROJECT -->
-  <div id="modal-new-project" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-gray-900 border border-gray-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <h3 class="text-lg font-bold text-white flex items-center gap-2">
-          <span>🎬</span> สร้างโปรเจกต์ใหม่
-        </h3>
-        <button onclick="closeNewProjectModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
+  <!-- UNIVERSAL MODAL: COPY PROMPT / PASTE JSON FROM CLAUDE -->
+  <div id="json-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="json-modal-title" class="text-sm font-bold text-white">📥 วางผลลัพธ์ JSON จาก Claude / Gemini</h3>
+        <button onclick="closeJsonModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="text-xs text-gray-400 block mb-1">ชื่อเรื่อง / หัวข้อ</label>
-          <input type="text" id="modal-proj-title" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none focus:border-cyan-500" placeholder="เช่น ตำนานดาบสายฟ้า, เรื่องเล่าหมู่บ้านริมน้ำ">
-        </div>
-
-        <div>
-          <label class="text-xs text-gray-400 block mb-1">วัฒนธรรมของเรื่อง (ห้ามเดา ห้ามมีคำจีน)</label>
-          <select id="modal-proj-culture" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none focus:border-cyan-500">
-            <option value="thai" selected>ไทยแท้ 100% (ไม่มีศัพท์จีน ไม่ใช่วรยุทธ์/ตันเถียน)</option>
-            <option value="western">สากล / ตะวันตก (Cinematic Hollywood)</option>
-            <option value="sci-fi">ไซไฟ / โลกอนาคต</option>
-            <option value="japanese">ญี่ปุ่นโบราณ / ซามูไร</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">สัดส่วนวิดีโอ</label>
-            <select id="modal-proj-ratio" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none">
-              <option value="16:9" selected>16:9 แนวนอน (YouTube)</option>
-              <option value="9:16">9:16 แนวตั้ง (TikTok / Shorts)</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">ความยาวต่อช็อต</label>
-            <select id="modal-proj-duration" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none">
-              <option value="10" selected>10 วินาที (แนะนำ)</option>
-              <option value="15">15 วินาที</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
-        <button onclick="closeNewProjectModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg">ยกเลิก</button>
-        <button onclick="submitNewProject()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm rounded-lg shadow-md">สร้างโปรเจกต์</button>
+      <p id="json-modal-desc" class="text-xs text-slate-400">วางข้อความ JSON ที่คัดลอกมาจากหน้าเว็บ Claude.ai หรือ Gemini แล้วกดยืนยัน ระบบจะจัดรูปแบบการ์ดและปุ่มคัดลอกให้อัตโนมัติ</p>
+      <textarea id="json-modal-text" rows="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-100 outline-none focus:border-cyan-500"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeJsonModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">ปิด</button>
+        <button id="json-modal-copy-btn" onclick="copyModalText()" class="hidden px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">📋 คัดลอกทั้งหมด</button>
+        <button id="json-modal-apply-btn" onclick="applyImportedJson()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">✅ นำเข้าสู่สตูดิโอ</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: AI DIRECTOR (STORY & BEATS GENERATOR) -->
-  <div id="modal-ai-director" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-gray-900 border border-gray-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
-        <h3 class="text-lg font-bold text-white flex items-center gap-2">
-          <span>🪄</span> AI ผู้กำกับเขียนบท & วางช็อต 10-15s
-        </h3>
-        <button onclick="closeAiDirectorModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
-      </div>
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-medium shadow-2xl transition-all duration-300 translate-y-24 opacity-0 pointer-events-none"></div>
 
-      <div class="space-y-3">
-        <div>
-          <label class="text-xs text-gray-400 block mb-1">แนวคิด / พล็อตเรื่องที่คุณต้องการ</label>
-          <textarea id="modal-director-prompt" rows="3" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none focus:border-purple-500" placeholder="พิมพ์ไอเดียของคุณ เช่น ชายหนุ่มออกตามหาบิดาผู้หายสาบสูญในป่าลึกลับ จนได้พบกับความลับโบราณ..."></textarea>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">จำนวนช็อต</label>
-            <select id="modal-director-shots" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none">
-              <option value="3">3 ช็อต (ประมาณ 30-45 วินาที)</option>
-              <option value="4" selected>4 ช็อต (ประมาณ 40-60 วินาที)</option>
-              <option value="6">6 ช็อต (ประมาณ 1 - 1.5 นาที)</option>
-              <option value="8">8 ช็อต (ประมาณ 1.5 - 2 นาที)</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs text-gray-400 block mb-1">ความยาวต่อช็อต</label>
-            <select id="modal-director-duration" class="w-full bg-gray-950 border border-gray-800 rounded-xl p-2.5 text-sm text-gray-100 outline-none">
-              <option value="10" selected>10 วินาที (Seedance 2.0)</option>
-              <option value="15">15 วินาที</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="bg-gray-950 p-3 rounded-xl border border-gray-800 text-xs text-gray-400">
-          💡 ระบบจะสร้างโครงเรื่อง ตัวละครที่หน้าตาคงที่ และแต่ง Master Prompt สำหรับ Seedance 2.0 ในทุกช็อตให้อัตโนมัติ โดยคุมวัฒนธรรมตามที่เลือกไว้
-        </div>
-      </div>
-
-      <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-800">
-        <button onclick="closeAiDirectorModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg">ยกเลิก</button>
-        <button onclick="submitAiDirector()" id="btn-submit-director" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm rounded-lg shadow-md flex items-center gap-1.5">
-          <span>🪄</span> เริ่มสร้างบท & ไทม์ไลน์
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-6 right-6 bg-gray-800 border border-gray-700 text-white px-4 py-2.5 rounded-xl shadow-2xl text-sm transform transition-all duration-300 translate-y-20 opacity-0 z-50 pointer-events-none">
-    ข้อความแจ้งเตือน
-  </div>
-
-  <!-- Main JavaScript File -->
-  <script src="/app.js"></script>
+  <script src="/js/core.js"></script>
+  <script src="/js/cat1_3.js"></script>
+  <script src="/js/cat4_6.js"></script>
 </body>
 </html>

@@ -1,26 +1,23 @@
 {
-  "name": "seedance-ai-studio",
-  "version": "2.0.0",
-  "description": "Local AI Video Studio powered by ByteDance Seedance 2.0 & Dreamina",
+  "name": "creator-ai-studio-6in1",
+  "version": "1.0.0",
+  "description": "สตูดิโอสร้างคลิปและตัดต่อวิดีโอ AI ครบวงจร 6 หมวด (ช่องทหาร, ช่องหนัง 3D, ช่องขายของ, วิเคราะห์/ตัดต่อคลิป, แปลภาษา/ซับ/ตัดเสียงพูด, สร้างวิดีโออัตโนมัติรายเฟรมด้วย Claude)",
   "main": "server.js",
   "scripts": {
+    "build": "node scripts/prepare-render.js",
     "start": "node server.js",
     "dev": "node server.js"
   },
-  "keywords": [
-    "seedance",
-    "dreamina",
-    "ai-video",
-    "text-to-video",
-    "image-to-video"
-  ],
-  "author": "Antigravity AI Studio",
-  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "ffmpeg-static": "^5.3.0",
-    "multer": "^1.4.5-lts.1"
+    "ffmpeg-static": "^5.2.0",
+    "ffprobe-static": "^3.1.0",
+    "msedge-tts": "^2.0.4",
+    "multer": "^1.4.5-lts.2"
   }
 }
