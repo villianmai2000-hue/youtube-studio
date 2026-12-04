@@ -72,6 +72,24 @@ async function extractAudioForSTT(videoPath) {
 }
 
 /**
+ * Extract 16kHz mono 16-bit PCM WAV for free in-browser Whisper STT.
+ */
+async function extractWav16kForBrowser(videoPath) {
+  const outName = `wav16k_${Date.now()}_${Math.floor(Math.random() * 10000)}.wav`;
+  const outPath = path.join(TEMP_DIR, outName);
+  await runFfmpeg([
+    '-y',
+    '-i', videoPath,
+    '-vn',
+    '-ac', '1',
+    '-ar', '16000',
+    '-c:a', 'pcm_s16le',
+    outPath
+  ]);
+  return outPath;
+}
+
+/**
  * Convert hex color #RRGGBB + alpha(00=opaque..FF=transparent) into ASS &HAABBGGRR.
  */
 function hexToAssColor(hex = '#FFFFFF', alphaHex = '00') {
@@ -688,6 +706,7 @@ async function renderAutoFrameVideo(
 module.exports = {
   probeMedia,
   extractAudioForSTT,
+  extractWav16kForBrowser,
   buildSrtContent,
   parseSrtContent,
   createAssSubtitleFile,

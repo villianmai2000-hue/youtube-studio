@@ -3,11 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { UPLOADS_DIR, OUTPUTS_DIR, getSettings, saveHistoryItem } = require('../services/storage');
-const { generateJson, transcribeAudio, AiServiceError } = require('../services/ai');
+const { generateJson, resolveProvider, translateSegmentsFree, transcribeAudio, AiServiceError } = require('../services/ai');
 const { VOICE_CATALOG, synthesizeSpeech } = require('../services/tts');
 const {
   probeMedia,
   extractAudioForSTT,
+  extractWav16kForBrowser,
   buildSrtContent,
   parseSrtContent,
   cutAndConcatVideo,
@@ -60,6 +61,14 @@ function resolveUploadOrOutputPath(filenameOrUrl) {
 // ============================================================================
 // SHARED MEDIA UPLOAD, JOBS & TTS
 // ============================================================================
+function decodeOriginalName(name) {
+  try {
+    return Buffer.from(String(name || ''), 'latin1').toString('utf8');
+  } catch (_) {
+    return name || '';
+  }
+}
+
 router.post('/media/upload', mediaUpload.single('file'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'ไม่พบไฟล์ที่อัปโหลด' });
@@ -81,7 +90,7 @@ router.post('/media/upload', mediaUpload.single('file'), async (req, res) => {
     res.json({
       success: true,
       filename: req.file.filename,
-      originalName: req.file.originalname,
+      originalName: decodeOriginalName(req.file.originalname),
       url: `/uploads/${req.file.filename}`,
       size: req.file.size,
       mediaType: isVideo ? 'video' : isAudio ? 'audio' : isImage ? 'image' : 'file',
@@ -115,6 +124,26 @@ router.post('/tts/synthesize', async (req, res) => {
 // ============================================================================
 // CATEGORY 4: วิเคราะห์คลิป ถอดวิดีโอเป็นข้อความ + ตัดต่อ
 // ============================================================================
+router.post('/cat4/extract-wav', async (req, res) => {
+  let wavPath = null;
+  try {
+    const { filename } = req.body;
+    const mediaPath = resolveUploadOrOutputPath(filename);
+    if (!mediaPath) {
+      return res.status(404).json({ error: 'ไม่พบไฟล์วิดีโอ/เสียง กรุณาอัปโหลดไฟล์ก่อนครับ' });
+    }
+    wavPath = await extractWav16kForBrowser(mediaPath);
+    const buf = fs.readFileSync(wavPath);
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('Content-Length', buf.length);
+    res.send(buf);
+  } catch (err) {
+    handleRouteError(res, err);
+  } finally {
+    if (wavPath && fs.existsSync(wavPath)) fs.unlink(wavPath, () => {});
+  }
+});
+
 router.post('/cat4/transcribe', async (req, res) => {
   let tempAudio = null;
   try {
@@ -243,7 +272,25 @@ router.post('/cat5/translate', async (req, res) => {
       return res.status(400).json({ error: 'กรุณาถอดเสียงวิดีโอหรือนำเข้าข้อความก่อนแปลภาษาครับ' });
     }
 
-    // Batch translate in chunks of 45 segments to maintain accuracy on long videos
+    const resolved = resolveProvider(provider);
+
+    // If user has no Claude/Gemini key, use Google Translate GTX Free (instant, 100+ languages, unlimited!)
+    if (resolved.provider === 'free-ai') {
+      const freeRes = await translateSegmentsFree(segments, targetLanguage);
+      const translatedFullText = freeRes.segments.map((s) => s.translatedText).join(' ');
+      const translatedSrt = buildSrtContent(freeRes.segments, true);
+      return res.json({
+        success: true,
+        provider: freeRes.provider,
+        model: freeRes.model,
+        targetLanguage,
+        segments: freeRes.segments,
+        translatedFullText,
+        translatedSrt
+      });
+    }
+
+    // Batch translate via Claude/Gemini when API key is present
     const chunkSize = 45;
     const translatedMap = new Map();
     let usedProvider = '';

@@ -279,10 +279,18 @@ router.post('/movie/save', (req, res) => {
 // ============================================================================
 // CATEGORY 3: ช่องขายของ (MULTI-IMAGE PRODUCT ANALYSIS + VIRAL AD SCRIPT)
 // ============================================================================
+function decodeOriginalName(name) {
+  try {
+    return Buffer.from(String(name || ''), 'latin1').toString('utf8');
+  } catch (_) {
+    return name || '';
+  }
+}
+
 router.post('/ecommerce/upload-images', imageUpload.array('images', 10), (req, res) => {
   const files = (req.files || []).map((f) => ({
     filename: f.filename,
-    originalName: f.originalname,
+    originalName: decodeOriginalName(f.originalname),
     url: `/uploads/${f.filename}`,
     size: f.size
   }));
@@ -310,6 +318,7 @@ router.post('/ecommerce/analyze-images', async (req, res) => {
       systemPrompt: built.systemPrompt,
       userPrompt: built.userPrompt,
       imagePaths,
+      requireVision: true,
       maxTokens: 4096,
       temperature: 0.3
     });

@@ -6,5 +6,6 @@ uploads/*
 temp/*
 !temp/.gitkeep
 data/settings.json
+data/history.json
 .env
 .env.local

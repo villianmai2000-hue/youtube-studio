@@ -216,8 +216,8 @@ async function refreshApiStatus() {
       pill.textContent = 'Gemini พร้อม';
       pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 font-semibold';
     } else {
-      pill.textContent = 'โหมด Prompt-Copy';
-      pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-amber-950 text-amber-300 border border-amber-700 font-semibold';
+      pill.textContent = '● AI ฟรีพร้อมใช้';
+      pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-semibold';
     }
   } catch (_) {}
 }

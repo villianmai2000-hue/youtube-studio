@@ -1,4 +1,115 @@
 // ============================================================================
+// FREE IN-BROWSER WHISPER AI (ZERO API KEY, ZERO SERVER RAM)
+// ============================================================================
+window._whisperTranscriber = null;
+
+function decodePcm16WavToFloat32(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  // Locate 'data' chunk in WAV header
+  let offset = 12;
+  while (offset + 8 <= view.byteLength) {
+    const id =
+      String.fromCharCode(view.getUint8(offset)) +
+      String.fromCharCode(view.getUint8(offset + 1)) +
+      String.fromCharCode(view.getUint8(offset + 2)) +
+      String.fromCharCode(view.getUint8(offset + 3));
+    const size = view.getUint32(offset + 4, true);
+    if (id === 'data') {
+      const start = offset + 8;
+      const samples = Math.min(Math.floor(size / 2), Math.floor((view.byteLength - start) / 2));
+      const out = new Float32Array(samples);
+      for (let i = 0; i < samples; i++) {
+        out[i] = view.getInt16(start + i * 2, true) / 32768.0;
+      }
+      return out;
+    }
+    offset += 8 + size;
+  }
+  // Fallback skip standard 44-byte header
+  const samples = Math.floor((view.byteLength - 44) / 2);
+  const out = new Float32Array(samples);
+  for (let i = 0; i < samples; i++) {
+    out[i] = view.getInt16(44 + i * 2, true) / 32768.0;
+  }
+  return out;
+}
+
+function mapWhisperLang(hint) {
+  const l = String(hint || 'auto').toLowerCase();
+  if (!l || l === 'auto') return null;
+  if (l === 'th' || l.includes('thai')) return 'thai';
+  if (l === 'en' || l.includes('eng')) return 'english';
+  if (l === 'zh' || l.includes('chin')) return 'chinese';
+  if (l === 'ja' || l.includes('jap')) return 'japanese';
+  if (l === 'ko' || l.includes('kor')) return 'korean';
+  if (l === 'fr' || l.includes('fren')) return 'french';
+  if (l === 'es' || l.includes('span')) return 'spanish';
+  return null;
+}
+
+async function runBrowserWhisperSTT(filename, languageHint, onStatus) {
+  onStatus('⏳ กำลังดึงเสียงจากวิดีโอ (16kHz)...');
+  const wavRes = await fetch('/api/cat4/extract-wav', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename })
+  });
+  if (!wavRes.ok) {
+    const err = await wavRes.json().catch(() => ({}));
+    throw new Error(err.error || 'ไม่สามารถดึงเสียงจากวิดีโอได้');
+  }
+  const wavBuf = await wavRes.arrayBuffer();
+  const audioFloat32 = decodePcm16WavToFloat32(wavBuf);
+
+  if (!window._whisperTranscriber) {
+    onStatus('⏳ กำลังโหลดโมเดล Whisper AI ฟรีในเบราว์เซอร์ (โหลดครั้งแรก ~30 วิ)...');
+    const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
+    env.allowLocalModels = false;
+    window._whisperTranscriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+      dtype: 'q8',
+      device: 'wasm',
+      progress_callback: (p) => {
+        if (p && p.status === 'progress' && typeof p.progress === 'number') {
+          onStatus(`⏳ โหลดโมเดล Whisper ฟรี... ${Math.round(p.progress)}%`);
+        }
+      }
+    });
+  }
+
+  onStatus('🎙️ Whisper AI กำลังฟังและถอดข้อความ...');
+  const lang = mapWhisperLang(languageHint);
+  const opts = {
+    return_timestamps: true,
+    chunk_length_s: 30,
+    stride_length_s: 5,
+    task: 'transcribe'
+  };
+  if (lang) opts.language = lang;
+
+  const out = await window._whisperTranscriber(audioFloat32, opts);
+  const chunks = Array.isArray(out.chunks) && out.chunks.length > 0 ? out.chunks : [{ text: out.text || '', timestamp: [0, 5] }];
+  const segments = chunks
+    .filter((c) => c && String(c.text || '').trim().length > 0)
+    .map((c, idx) => {
+      const start = Number(c.timestamp?.[0] ?? idx * 3);
+      const end = Number(c.timestamp?.[1] ?? start + 3);
+      return {
+        id: idx + 1,
+        start: Number(Math.max(0, start).toFixed(2)),
+        end: Number(Math.max(start + 0.5, end).toFixed(2)),
+        speaker: 'ผู้พูด',
+        text: String(c.text || '').trim()
+      };
+    });
+
+  return {
+    provider: 'Whisper AI ฟรีในเบราว์เซอร์ (ไม่ต้องใช้คีย์)',
+    fullText: String(out.text || segments.map((s) => s.text).join(' ')).trim(),
+    segments
+  };
+}
+
+// ============================================================================
 // MODULE 4: วิเคราะห์คลิป ถอดวิดีโอเป็นข้อความ & ตัดต่อ
 // ============================================================================
 window.Cat4State = {
@@ -38,14 +149,28 @@ async function cat4UploadVideo(event) {
 async function cat4Transcribe() {
   if (!window.Cat4State.filename) return showToast('กรุณาอัปโหลดวิดีโอก่อนครับ', true);
   setBtnLoading('btn-c4-stt', true, '⏳ กำลังถอดเสียง...');
+  const lang = document.getElementById('c4-lang').value;
   try {
-    const res = await apiJson('/api/cat4/transcribe', {
-      method: 'POST',
-      body: JSON.stringify({
-        filename: window.Cat4State.filename,
-        languageHint: document.getElementById('c4-lang').value
-      })
-    });
+    let res;
+    try {
+      res = await apiJson('/api/cat4/transcribe', {
+        method: 'POST',
+        body: JSON.stringify({
+          filename: window.Cat4State.filename,
+          languageHint: lang
+        })
+      });
+    } catch (serverErr) {
+      if (serverErr.code === 'NO_STT_KEY') {
+        showToast('🎙️ สลับใช้ Whisper AI ฟรีในเบราว์เซอร์อัตโนมัติ (ไม่ต้องใช้ API Key)');
+        res = await runBrowserWhisperSTT(window.Cat4State.filename, lang, (msg) => {
+          const btn = document.getElementById('btn-c4-stt');
+          if (btn) btn.textContent = msg;
+        });
+      } else {
+        throw serverErr;
+      }
+    }
     window.Cat4State.segments = (res.segments || []).map((s) => ({ ...s, keep: true }));
     document.getElementById('c4-fulltext').value = res.fullText || '';
     cat4RenderSegments();
@@ -315,17 +440,31 @@ async function cat5UploadVideo(event) {
 async function cat5Transcribe() {
   if (!window.Cat5State.filename) return showToast('กรุณาอัปโหลดวิดีโอก่อนถอดเสียง', true);
   setBtnLoading('btn-c5-stt', true, '⏳ กำลังถอดเสียง...');
+  const lang = document.getElementById('c5-src-lang').value;
   try {
-    const res = await apiJson('/api/cat4/transcribe', {
-      method: 'POST',
-      body: JSON.stringify({
-        filename: window.Cat5State.filename,
-        languageHint: document.getElementById('c5-src-lang').value
-      })
-    });
+    let res;
+    try {
+      res = await apiJson('/api/cat4/transcribe', {
+        method: 'POST',
+        body: JSON.stringify({
+          filename: window.Cat5State.filename,
+          languageHint: lang
+        })
+      });
+    } catch (serverErr) {
+      if (serverErr.code === 'NO_STT_KEY') {
+        showToast('🎙️ สลับใช้ Whisper AI ฟรีในเบราว์เซอร์อัตโนมัติ (ไม่ต้องใช้ API Key)');
+        res = await runBrowserWhisperSTT(window.Cat5State.filename, lang, (msg) => {
+          const btn = document.getElementById('btn-c5-stt');
+          if (btn) btn.textContent = msg;
+        });
+      } else {
+        throw serverErr;
+      }
+    }
     window.Cat5State.segments = (res.segments || []).map((s) => ({ ...s, translatedText: '' }));
     cat5RenderSegments();
-    showToast(`✅ ถอดเสียงสำเร็จ (${res.segments.length} บรรทัด) — กด "2. แปลภาษาทั้งหมด" ต่อได้เลย`);
+    showToast(`✅ ถอดเสียงสำเร็จ (${res.segments.length} บรรทัด • ${res.provider}) — กด "2. แปลภาษาทั้งหมด" ต่อได้เลย`);
   } catch (err) {
     showToast('❌ ' + err.message, true, 6500);
   } finally {

@@ -34,12 +34,10 @@ function extractJsonFromText(rawText) {
   }
   const trimmed = rawText.trim();
 
-  // 1. Direct JSON parse
   try {
     return JSON.parse(trimmed);
   } catch (_) {}
 
-  // 2. Fenced code block ```json ... ```
   const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenceMatch && fenceMatch[1]) {
     try {
@@ -47,7 +45,6 @@ function extractJsonFromText(rawText) {
     } catch (_) {}
   }
 
-  // 3. First outermost {...} or [...]
   const firstObj = trimmed.indexOf('{');
   const firstArr = trimmed.indexOf('[');
   let startIdx = -1;
@@ -67,8 +64,7 @@ function extractJsonFromText(rawText) {
       const candidate = trimmed.slice(startIdx, endIdx + 1);
       try {
         return JSON.parse(candidate);
-      } catch (e) {
-        // Attempt light trailing-comma cleanup
+      } catch (_) {
         const cleaned = candidate.replace(/,\s*([}\]])/g, '$1');
         try {
           return JSON.parse(cleaned);
@@ -85,36 +81,26 @@ function extractJsonFromText(rawText) {
 }
 
 /**
- * Resolve which provider to use based on request override + saved settings.
+ * Resolve AI provider.
+ * Uses Claude or Gemini when API keys are set; seamlessly uses Built-in Free AI (Pollinations)
+ * for text generation when no personal API key is configured!
  */
-function resolveProvider(requestedProvider) {
+function resolveProvider(requestedProvider, { requireVision = false } = {}) {
   const settings = getSettings();
   const claudeKey = (settings.claudeApiKey || process.env.ANTHROPIC_API_KEY || '').trim();
   const geminiKey = (settings.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  const groqKey = (settings.groqApiKey || process.env.GROQ_API_KEY || '').trim();
 
-  if (requestedProvider === 'claude') {
-    if (!claudeKey) {
-      throw new AiServiceError(
-        'ยังไม่ได้ใส่ Claude API Key — กรุณาไปที่ "⚙️ ตั้งค่า" เพื่อใส่ Anthropic Claude API Key หรือใช้ปุ่ม "📋 คัดลอก Prompt ไปวางใน Claude.ai" แล้วนำผลลัพธ์กลับมาวางได้เลยครับ',
-        'NO_API_KEY',
-        400
-      );
-    }
+  if (requestedProvider === 'claude' && claudeKey) {
     return { provider: 'claude', apiKey: claudeKey, model: settings.claudeModel || 'claude-sonnet-4-20250514' };
   }
-
-  if (requestedProvider === 'gemini') {
-    if (!geminiKey) {
-      throw new AiServiceError(
-        'ยังไม่ได้ใส่ Gemini API Key — กรุณาไปที่ "⚙️ ตั้งค่า" เพื่อใส่ Gemini API Key (ขอฟรีได้ที่ Google AI Studio)',
-        'NO_API_KEY',
-        400
-      );
-    }
+  if (requestedProvider === 'gemini' && geminiKey) {
     return { provider: 'gemini', apiKey: geminiKey, model: settings.geminiModel || 'gemini-2.5-flash' };
   }
+  if (requestedProvider === 'groq' && groqKey && !requireVision) {
+    return { provider: 'groq', apiKey: groqKey, model: 'llama-3.3-70b-versatile' };
+  }
 
-  // Auto select based on preferredProvider
   const pref = settings.preferredProvider || 'claude';
   if (pref === 'claude' && claudeKey) {
     return { provider: 'claude', apiKey: claudeKey, model: settings.claudeModel || 'claude-sonnet-4-20250514' };
@@ -128,17 +114,99 @@ function resolveProvider(requestedProvider) {
   if (geminiKey) {
     return { provider: 'gemini', apiKey: geminiKey, model: settings.geminiModel || 'gemini-2.5-flash' };
   }
+  if (groqKey && !requireVision) {
+    return { provider: 'groq', apiKey: groqKey, model: 'llama-3.3-70b-versatile' };
+  }
 
-  throw new AiServiceError(
-    'ยังไม่ได้ใส่ API Key (Claude หรือ Gemini) — กรุณาใส่คีย์ในหน้า "⚙️ ตั้งค่า" หรือใช้โหมด "📋 คัดลอก Prompt ไปสั่ง Claude/Gemini เองแล้ววาง JSON กลับมา" ได้ฟรีทันทีครับ',
-    'NO_API_KEY',
-    400
-  );
+  if (requireVision) {
+    throw new AiServiceError(
+      'การวิเคราะห์รูปภาพอัตโนมัติต้องใช้ Gemini API Key (ขอฟรีได้ที่ aistudio.google.com/app/apikey) หรือ Claude API Key — แต่คุณสามารถพิมพ์ชื่อและจุดเด่นสินค้าในช่องขวาแล้วกดสร้างสคริปต์ฟรีได้ทันทีครับ',
+      'NO_VISION_KEY',
+      400
+    );
+  }
+
+  // Zero-key Free AI Engine (Pollinations OpenAI-compatible text endpoint)
+  return { provider: 'free-ai', apiKey: '', model: 'openai-fast' };
 }
 
-/**
- * Call Claude Messages API (supports text + multi-image vision).
- */
+async function callGroqChat({ apiKey, model, systemPrompt, userPrompt, temperature = 0.7 }) {
+  const messages = [];
+  if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+  messages.push({ role: 'user', content: userPrompt });
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      messages,
+      temperature,
+      response_format: { type: 'json_object' }
+    })
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new AiServiceError(`Groq API error (${res.status}): ${errText.slice(0, 250)}`, 'GROQ_ERROR', res.status);
+  }
+
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content || '';
+  return { text, provider: 'groq', model };
+}
+
+async function callFreePollinations({ systemPrompt, userPrompt, temperature = 0.7 }) {
+  const messages = [];
+  if (systemPrompt) {
+    messages.push({
+      role: 'system',
+      content: `${systemPrompt}\n\nIMPORTANT: Return ONLY valid JSON. Do not add markdown commentary outside the JSON object.`
+    });
+  }
+  messages.push({ role: 'user', content: userPrompt });
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai-fast',
+        messages,
+        temperature,
+        response_format: { type: 'json_object' }
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const text = data.choices?.[0]?.message?.content || '';
+      if (!text) {
+        throw new AiServiceError('AI ฟรีไม่ได้ส่งข้อความกลับมา กรุณาลองกดใหม่อีกครั้ง', 'EMPTY_RESPONSE', 502);
+      }
+      return { text, provider: 'AI ฟรีในตัว (ไม่ต้องใช้คีย์)', model: data.model || 'pollinations-free' };
+    }
+
+    const errText = await res.text();
+    const waitMatch = errText.match(/Retry after (\d+)s/i);
+    const waitSec = waitMatch ? Number(waitMatch[1]) : 10;
+
+    if (attempt === 0 && (res.status === 402 || res.status === 429 || res.status === 503) && waitSec <= 16) {
+      await new Promise((r) => setTimeout(r, (waitSec + 1) * 1000));
+      continue;
+    }
+
+    throw new AiServiceError(
+      `AI ฟรีในตัวติดคิวชั่วคราว กรุณารอประมาณ ${waitSec} วินาทีแล้วกดสร้างใหม่ (หรือใส่ Gemini API Key ฟรีในหน้า "⚙️ ตั้งค่า" เพื่อสร้างรัวๆ ไม่ต้องรอคิวครับ)`,
+      'FREE_AI_RATE_LIMIT',
+      429
+    );
+  }
+}
+
 async function callClaude({ apiKey, model, systemPrompt, userPrompt, imagePaths = [], maxTokens = 8192, temperature = 0.7 }) {
   const content = [];
 
@@ -186,9 +254,6 @@ async function callClaude({ apiKey, model, systemPrompt, userPrompt, imagePaths 
   return { text, provider: 'claude', model };
 }
 
-/**
- * Call Gemini GenerateContent API (supports text + multi-image vision + audio inlineData).
- */
 async function callGemini({
   apiKey,
   model,
@@ -275,15 +340,16 @@ async function generateJson({
   systemPrompt,
   userPrompt,
   imagePaths = [],
+  requireVision = false,
   temperature = 0.7,
   maxTokens = 8192
 }) {
-  const { provider, apiKey, model } = resolveProvider(requestedProvider);
+  const { provider, apiKey, model } = resolveProvider(requestedProvider, { requireVision });
   let result;
 
   if (provider === 'claude') {
     result = await callClaude({ apiKey, model, systemPrompt, userPrompt, imagePaths, maxTokens, temperature });
-  } else {
+  } else if (provider === 'gemini') {
     result = await callGemini({
       apiKey,
       model,
@@ -294,6 +360,10 @@ async function generateJson({
       maxTokens,
       temperature
     });
+  } else if (provider === 'groq') {
+    result = await callGroqChat({ apiKey, model, systemPrompt, userPrompt, temperature });
+  } else {
+    result = await callFreePollinations({ systemPrompt, userPrompt, temperature });
   }
 
   const json = extractJsonFromText(result.text);
@@ -306,7 +376,81 @@ async function generateJson({
 }
 
 /**
- * Transcribe audio file to timestamped segments using Gemini Multimodal Audio OR Groq/OpenAI Whisper.
+ * Free unlimited multilingual translation via Google Translate GTX (used when no LLM key is set, or as fast fallback).
+ */
+function mapLanguageToIso(langName) {
+  const l = String(langName || 'thai').toLowerCase();
+  if (l.includes('thai') || l.includes('ไทย') || l === 'th') return 'th';
+  if (l.includes('eng') || l.includes('อังกฤษ') || l === 'en') return 'en';
+  if (l.includes('chin') || l.includes('จีน') || l === 'zh') return 'zh-CN';
+  if (l.includes('jap') || l.includes('ญี่ปุ่น') || l === 'ja') return 'ja';
+  if (l.includes('kor') || l.includes('เกาหลี') || l === 'ko') return 'ko';
+  if (l.includes('viet') || l.includes('เวียดนาม') || l === 'vi') return 'vi';
+  if (l.includes('lao') || l.includes('ลาว') || l === 'lo') return 'lo';
+  if (l.includes('fren') || l.includes('ฝรั่งเศส') || l === 'fr') return 'fr';
+  if (l.includes('germ') || l.includes('เยอรมัน') || l === 'de') return 'de';
+  if (l.includes('span') || l.includes('สเปน') || l === 'es') return 'es';
+  if (l.includes('russ') || l.includes('รัสเซีย') || l === 'ru') return 'ru';
+  if (l.includes('arab') || l.includes('อาหรับ') || l === 'ar') return 'ar';
+  if (l.includes('burm') || l.includes('พม่า') || l === 'my') return 'my';
+  if (l.includes('khmer') || l.includes('กัมพูชา') || l.includes('เขมร') || l === 'km') return 'km';
+  if (l.includes('indo') || l.includes('อินโด') || l === 'id') return 'id';
+  if (l.includes('malay') || l.includes('มาเลย์') || l === 'ms') return 'ms';
+  if (/^[a-z]{2}(-[A-Za-z]{2})?$/.test(l.trim())) return l.trim();
+  return 'th';
+}
+
+async function translateSegmentsFree(segments, targetLanguage) {
+  const tl = mapLanguageToIso(targetLanguage);
+  const translated = segments.map((s) => ({ ...s, translatedText: String(s.text || '').trim() }));
+
+  // Batch up to 15 lines per Google Translate call so it is super fast and avoids rapid-fire throttling
+  const batchSize = 15;
+  for (let i = 0; i < translated.length; i += batchSize) {
+    const slice = translated.slice(i, i + batchSize);
+    const nonEmpty = slice.filter((s) => s.translatedText.length > 0);
+    if (nonEmpty.length === 0) continue;
+
+    const joined = nonEmpty.map((s) => s.translatedText.replace(/\r?\n/g, ' ')).join('\n');
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(joined)}`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+      if (!res.ok) throw new Error(`Status ${res.status}`);
+      const json = await res.json();
+      const fullOut = Array.isArray(json?.[0]) ? json[0].map((part) => part?.[0] || '').join('') : '';
+      const lines = fullOut.split('\n').map((l) => l.trim());
+      if (lines.length === nonEmpty.length) {
+        nonEmpty.forEach((seg, idx) => {
+          seg.translatedText = lines[idx] || seg.translatedText;
+        });
+      } else {
+        // Fallback per-line with gentle spacing
+        for (const seg of nonEmpty) {
+          const u2 = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(seg.translatedText)}`;
+          const r2 = await fetch(u2, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+          if (r2.ok) {
+            const j2 = await r2.json();
+            const t2 = Array.isArray(j2?.[0]) ? j2[0].map((p) => p?.[0] || '').join('').trim() : '';
+            if (t2) seg.translatedText = t2;
+          }
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      }
+    } catch (e) {
+      console.warn('[FreeTranslate warn]', e.message);
+    }
+  }
+
+  return {
+    provider: 'Google Translate ฟรี (100+ ภาษา)',
+    model: `gtx-${tl}`,
+    segments: translated
+  };
+}
+
+/**
+ * Transcribe audio file to timestamped segments using Gemini Audio OR Groq/OpenAI Whisper.
+ * Throws code NO_STT_KEY when no server key is set so the browser automatically runs Free In-Browser Whisper!
  */
 async function transcribeAudio(audioPath, { languageHint = 'auto', providerOverride = null } = {}) {
   const settings = getSettings();
@@ -316,7 +460,6 @@ async function transcribeAudio(audioPath, { languageHint = 'auto', providerOverr
   const openaiKey = (settings.openaiApiKey || process.env.OPENAI_API_KEY || '').trim();
   const geminiKey = (settings.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
 
-  // 1. Groq Whisper (ultra-fast & generous free tier)
   if ((sttProvider === 'groq' && groqKey) || (sttProvider === 'gemini' && !geminiKey && groqKey)) {
     return await callWhisperCompatible({
       endpoint: 'https://api.groq.com/openai/v1/audio/transcriptions',
@@ -328,7 +471,6 @@ async function transcribeAudio(audioPath, { languageHint = 'auto', providerOverr
     });
   }
 
-  // 2. OpenAI Whisper
   if ((sttProvider === 'openai' && openaiKey) || (!geminiKey && !groqKey && openaiKey)) {
     return await callWhisperCompatible({
       endpoint: 'https://api.openai.com/v1/audio/transcriptions',
@@ -340,7 +482,6 @@ async function transcribeAudio(audioPath, { languageHint = 'auto', providerOverr
     });
   }
 
-  // 3. Gemini Multimodal Audio STT (default — accurate Thai & 100+ languages)
   if (geminiKey) {
     const model = settings.geminiModel || 'gemini-2.5-flash';
     const langInstruction =
@@ -389,7 +530,7 @@ ${langInstruction}
   }
 
   throw new AiServiceError(
-    'ยังไม่ได้ใส่คีย์สำหรับถอดเสียง (Gemini API Key หรือ Groq Whisper Key หรือ OpenAI Key) — กรุณาไปตั้งค่าในหน้า "⚙️ ตั้งค่า" (แนะนำ Gemini API Key หรือ Groq API Key สมัครใช้ฟรีได้ครับ) หรือวางไฟล์ซับ .srt เองเพื่อใช้งานได้ทันที',
+    'ยังไม่ได้ใส่คีย์เซิร์ฟเวอร์ (ระบบจะสลับไปใช้ Whisper AI ฟรีในเบราว์เซอร์ให้อัตโนมัติ)',
     'NO_STT_KEY',
     400
   );
@@ -457,6 +598,7 @@ module.exports = {
   extractJsonFromText,
   resolveProvider,
   generateJson,
+  translateSegmentsFree,
   transcribeAudio,
   normalizeSegments
 };
