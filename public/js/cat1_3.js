@@ -43,11 +43,16 @@ async function cat1Generate() {
   if (!payload.topic) return showToast('กรุณาระบุหัวข้ออาวุธ/เรื่องราวทางทหาร', true);
   setBtnLoading('btn-c1-gen', true, '⏳ กำลังเขียนบทและแตกฉาก...');
   try {
-    const res = await apiJson('/api/military/generate', { method: 'POST', body: JSON.stringify(payload) });
+    let res;
+    if (window.StudioState.hasServerAiKey) {
+      res = await apiJson('/api/military/generate', { method: 'POST', body: JSON.stringify(payload) });
+    } else {
+      res = await browserFreeGenerateJson('/api/military/prompt', payload);
+    }
     cat1RenderData(res.data, `${res.provider} (${res.model})`);
-    showToast('✅ สร้างสคริปต์ช่องทหารครบทุกฉากเรียบร้อย!');
+    showToast('✅ สร้างสคริปต์ช่องทหารเรียบร้อย!');
   } catch (err) {
-    showToast('❌ ' + err.message, true, 6000);
+    showToast('❌ ' + err.message, true, 6500);
   } finally {
     setBtnLoading('btn-c1-gen', false);
   }
@@ -394,13 +399,18 @@ async function cat2CopyStepPrompt(stepNum) {
 
 async function cat2RunStep1() {
   const inp = cat2GetInputs();
+  if (!inp.title || !inp.realStoryBasis || inp.realStoryBasis.length < 15) {
+    return showToast('กรุณากรอกชื่อเรื่อง และเค้าโครงเรื่องจริงก่อนเริ่มสร้างครับ', true);
+  }
   setBtnLoading('btn-c2-s1', true, '⏳ กำลังสร้างชีตตัวละคร...');
   try {
-    const res = await apiJson('/api/movie/step1/generate', { method: 'POST', body: JSON.stringify(inp) });
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/movie/step1/generate', { method: 'POST', body: JSON.stringify(inp) })
+      : await browserFreeGenerateJson('/api/movie/step1/prompt', inp);
     cat2ApplyStep1(res.data);
     showToast('✅ สร้างขั้นที่ 1 (ชีตตัวละครและโลกของเรื่อง) สำเร็จ!');
   } catch (err) {
-    showToast('❌ ' + err.message, true, 6000);
+    showToast('❌ ' + err.message, true, 6500);
   } finally {
     setBtnLoading('btn-c2-s1', false);
   }
@@ -495,14 +505,14 @@ async function cat2RunStep2() {
   if (!window.Cat2State.step1Data) return showToast('กรุณาสร้างขั้นที่ 1 (ชีตตัวละคร) ก่อนครับ', true);
   setBtnLoading('btn-c2-s2', true, '⏳ กำลังวางโครงเรื่องทุกตอน...');
   try {
-    const res = await apiJson('/api/movie/step2/generate', {
-      method: 'POST',
-      body: JSON.stringify({ step1Data: window.Cat2State.step1Data, calc: cat2GetInputs() })
-    });
+    const payload = { step1Data: window.Cat2State.step1Data, calc: cat2GetInputs() };
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/movie/step2/generate', { method: 'POST', body: JSON.stringify(payload) })
+      : await browserFreeGenerateJson('/api/movie/step2/prompt', payload);
     cat2ApplyStep2(res.data);
     showToast('✅ สร้างโครงเรื่องทั้งซีซันเรียบร้อย! ตรวจแล้วไปขั้นที่ 3 ได้เลย');
   } catch (err) {
-    showToast('❌ ' + err.message, true, 6000);
+    showToast('❌ ' + err.message, true, 6500);
   } finally {
     setBtnLoading('btn-c2-s2', false);
   }
@@ -610,11 +620,13 @@ async function cat2RunStep3() {
   if (!ctx) return showToast('กรุณาสร้างขั้นที่ 2 และเลือกตอน/คลิปก่อน', true);
   setBtnLoading('btn-c2-s3', true, '⏳ กำลังเขียนบท 8 ฉากต่อเนื่อง...');
   try {
-    const res = await apiJson('/api/movie/step3/generate', { method: 'POST', body: JSON.stringify(ctx) });
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/movie/step3/generate', { method: 'POST', body: JSON.stringify(ctx) })
+      : await browserFreeGenerateJson('/api/movie/step3/prompt', ctx);
     cat2ApplyStep3(res.data);
     showToast(`✅ สร้างสคริปต์ EP ${ctx.episode.epNumber} คลิป ${ctx.clipPlan.clipNumberInEp} สำเร็จ!`);
   } catch (err) {
-    showToast('❌ ' + err.message, true, 6000);
+    showToast('❌ ' + err.message, true, 6500);
   } finally {
     setBtnLoading('btn-c2-s3', false);
   }
@@ -903,11 +915,13 @@ async function cat3GenerateScript() {
   if (!payload.productInfo.productName) return showToast('กรุณากรอกชื่อสินค้า หรือวิเคราะห์จากรูปก่อนครับ', true);
   setBtnLoading('btn-c3-gen', true, '⏳ กำลังแต่งละครสั้นขายเนียน 4 ฉาก...');
   try {
-    const res = await apiJson('/api/ecommerce/script/generate', { method: 'POST', body: JSON.stringify(payload) });
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/ecommerce/script/generate', { method: 'POST', body: JSON.stringify(payload) })
+      : await browserFreeGenerateJson('/api/ecommerce/script/prompt', payload);
     cat3RenderScript(res.data, `${res.provider} (${res.model})`);
     showToast('✅ สร้างสคริปต์ขายของ 4 ฉากเรียบร้อย!');
   } catch (err) {
-    showToast('❌ ' + err.message, true, 6000);
+    showToast('❌ ' + err.message, true, 6500);
   } finally {
     setBtnLoading('btn-c3-gen', false);
   }

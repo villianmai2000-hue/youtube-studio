@@ -3,7 +3,8 @@ window.StudioState = {
   settings: {},
   voices: [],
   activeAudio: null,
-  jsonImportTarget: null
+  jsonImportTarget: null,
+  hasServerAiKey: false
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -149,7 +150,15 @@ async function loadVoices() {
 
 async function loadGlobalSettings() {
   try {
-    const s = await apiJson('/api/settings');
+    let s = await apiJson('/api/settings');
+    // Restore saved personal settings from browser localStorage if server restarted (e.g., Render free tier)
+    try {
+      const localSaved = JSON.parse(localStorage.getItem('creator_studio_settings') || 'null');
+      if (localSaved && (!s.claudeApiKey && !s.geminiApiKey && !s.groqApiKey) && (localSaved.claudeApiKey || localSaved.geminiApiKey || localSaved.groqApiKey)) {
+        const synced = await apiJson('/api/settings', { method: 'POST', body: JSON.stringify(localSaved) });
+        s = synced.settings || { ...s, ...localSaved };
+      }
+    } catch (_) {}
     window.StudioState.settings = s;
     const setVal = (id, val) => {
       const el = document.getElementById(id);
@@ -192,6 +201,7 @@ async function saveGlobalSettings() {
   };
 
   try {
+    localStorage.setItem('creator_studio_settings', JSON.stringify(payload));
     const res = await apiJson('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
     window.StudioState.settings = res.settings;
     await refreshApiStatus();
@@ -204,6 +214,7 @@ async function saveGlobalSettings() {
 async function refreshApiStatus() {
   try {
     const h = await apiJson('/api/health');
+    window.StudioState.hasServerAiKey = Boolean(h.hasClaudeKey || h.hasGeminiKey || h.hasGroqKey);
     const pill = document.getElementById('api-status-pill');
     if (!pill) return;
     if (h.hasClaudeKey && h.hasGeminiKey) {
@@ -215,11 +226,146 @@ async function refreshApiStatus() {
     } else if (h.hasGeminiKey) {
       pill.textContent = 'Gemini พร้อม';
       pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 font-semibold';
+    } else if (h.hasGroqKey) {
+      pill.textContent = 'Groq พร้อม';
+      pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700 font-semibold';
     } else {
       pill.textContent = '● AI ฟรีพร้อมใช้';
       pill.className = 'px-2 py-0.5 text-[10px] rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700 font-semibold';
     }
   } catch (_) {}
+}
+
+// ============================================================================
+// BROWSER-DIRECT FREE AI & TRANSLATION (AVOIDS RENDER SHARED DATACENTER IP 429!)
+// ============================================================================
+function mapLangIsoClient(langName) {
+  const l = String(langName || 'thai').toLowerCase();
+  if (l.includes('thai') || l.includes('ไทย') || l === 'th') return 'th';
+  if (l.includes('eng') || l.includes('อังกฤษ') || l === 'en') return 'en';
+  if (l.includes('chin') || l.includes('จีน') || l === 'zh') return 'zh-CN';
+  if (l.includes('jap') || l.includes('ญี่ปุ่น') || l === 'ja') return 'ja';
+  if (l.includes('kor') || l.includes('เกาหลี') || l === 'ko') return 'ko';
+  if (l.includes('viet') || l.includes('เวียดนาม') || l === 'vi') return 'vi';
+  if (l.includes('lao') || l.includes('ลาว') || l === 'lo') return 'lo';
+  if (l.includes('fren') || l.includes('ฝรั่งเศส') || l === 'fr') return 'fr';
+  if (l.includes('germ') || l.includes('เยอรมัน') || l === 'de') return 'de';
+  if (l.includes('span') || l.includes('สเปน') || l === 'es') return 'es';
+  if (l.includes('russ') || l.includes('รัสเซีย') || l === 'ru') return 'ru';
+  if (l.includes('arab') || l.includes('อาหรับ') || l === 'ar') return 'ar';
+  return 'th';
+}
+
+async function browserFreeTranslateSegments(segments, targetLanguage) {
+  const tl = mapLangIsoClient(targetLanguage);
+  const out = segments.map((s) => ({ ...s, translatedText: String(s.text || '').trim() }));
+
+  // Batched Google Translate GTX directly from the user's clean home IP (CORS ACAO: *)
+  const batchSize = 15;
+  for (let i = 0; i < out.length; i += batchSize) {
+    const slice = out.slice(i, i + batchSize).filter((s) => s.translatedText.length > 0);
+    if (slice.length === 0) continue;
+    const joined = slice.map((s) => s.translatedText.replace(/\r?\n/g, ' ')).join('\n');
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(joined)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('GTX ' + res.status);
+      const json = await res.json();
+      const fullOut = Array.isArray(json?.[0]) ? json[0].map((p) => p?.[0] || '').join('') : '';
+      const lines = fullOut.split('\n').map((l) => l.trim());
+      if (lines.length === slice.length) {
+        slice.forEach((seg, idx) => {
+          seg.translatedText = lines[idx] || seg.translatedText;
+        });
+        continue;
+      }
+      throw new Error('Line count mismatch');
+    } catch (_) {
+      // Fallback per-line via MyMemory directly from browser (CORS ACAO: *)
+      for (const seg of slice) {
+        try {
+          const r2 = await fetch(
+            `https://api.mymemory.translated.net/get?q=${encodeURIComponent(seg.text.slice(0, 480))}&langpair=autodetect|${encodeURIComponent(tl)}`
+          );
+          if (r2.ok) {
+            const j2 = await r2.json();
+            if (j2?.responseStatus === 200 && j2?.responseData?.translatedText) {
+              seg.translatedText = j2.responseData.translatedText.trim();
+            }
+          }
+        } catch (__) {}
+      }
+    }
+  }
+  return {
+    provider: 'Google Translate ฟรี (เชื่อมต่อตรง 100+ ภาษา)',
+    targetLanguage,
+    segments: out
+  };
+}
+
+async function browserFreeGenerateJson(promptEndpoint, payload) {
+  // 1. Get exact structured prompt from our server
+  const pRes = await apiJson(promptEndpoint, { method: 'POST', body: JSON.stringify(payload) });
+  const fullPrompt = pRes.fullPrompt || '';
+  if (!fullPrompt) throw new Error('ไม่สามารถเตรียม Prompt ได้');
+
+  // 2. Call Pollinations directly from user's own browser IP (avoids Render shared datacenter IP 429!)
+  const messages = [
+    {
+      role: 'system',
+      content:
+        'You are an expert Thai video script director. Return ONLY valid JSON matching the requested schema. Never include unescaped double quotes inside JSON strings. Keep descriptions concise and complete so the JSON fits within 1,350 tokens without truncation.'
+    },
+    { role: 'user', content: fullPrompt }
+  ];
+
+  let rawText = '';
+  let modelName = 'openai-fast';
+  let wasTruncated = false;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'openai-fast',
+        messages,
+        temperature: 0.7,
+        response_format: { type: 'json_object' }
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      rawText = data.choices?.[0]?.message?.content || '';
+      modelName = data.model || 'pollinations-free';
+      wasTruncated = data.choices?.[0]?.finish_reason === 'length';
+      break;
+    }
+
+    const errTxt = await res.text();
+    const waitMatch = errTxt.match(/Retry after (\d+)s/i);
+    const waitSec = waitMatch ? Number(waitMatch[1]) : 15;
+    if (attempt === 0 && waitSec <= 16) {
+      showToast(`⏳ AI ฟรีขอพัก ${waitSec} วินาที กำลังลองให้อัตโนมัติ...`);
+      await new Promise((r) => setTimeout(r, (waitSec + 1) * 1000));
+      continue;
+    }
+    throw new Error(
+      `AI ฟรีจำกัด 1 ครั้งทุก 45 วินาที (รออีก ${waitSec} วิแล้วกดใหม่ หรือขอ Gemini API Key ฟรี 20 วิในหน้า "⚙️ ตั้งค่า" เพื่อสร้างรัวๆ ไม่ต้องรอครับ)`
+    );
+  }
+
+  // 3. Parse & auto-repair JSON via our server's rock-solid parser
+  const parsed = await apiJson('/api/parse-json', { method: 'POST', body: JSON.stringify({ rawText }) });
+  return {
+    data: parsed.data,
+    provider: wasTruncated
+      ? 'AI ฟรีในตัว (กระชับอัตโนมัติ — ใส่ Gemini Key ฟรีเพื่อเต็มความยาว)'
+      : 'AI ฟรีในตัว (เชื่อมต่อตรงไม่ต้องใช้คีย์)',
+    model: modelName
+  };
 }
 
 // ============================================================================

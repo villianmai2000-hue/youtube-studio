@@ -308,14 +308,14 @@ async function cat4Analyze() {
   if (!fullText) return showToast('กรุณาถอดเสียงหรือวางข้อความก่อนวิเคราะห์', true);
   setBtnLoading('btn-c4-analyze', true, '⏳ กำลังวิเคราะห์คลิป...');
   try {
-    const res = await apiJson('/api/cat4/analyze', {
-      method: 'POST',
-      body: JSON.stringify({
-        fullText,
-        segments: window.Cat4State.segments,
-        durationSec: window.Cat4State.probe?.duration || 0
-      })
-    });
+    const payload = {
+      fullText,
+      segments: window.Cat4State.segments,
+      durationSec: window.Cat4State.probe?.duration || 0
+    };
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/cat4/analyze', { method: 'POST', body: JSON.stringify(payload) })
+      : await browserFreeGenerateJson('/api/cat4/analyze/prompt', payload);
     const d = res.data || {};
     const box = document.getElementById('c4-analysis-box');
     box.classList.remove('hidden');
@@ -487,15 +487,22 @@ async function cat5Transcribe() {
 async function cat5Translate() {
   if (window.Cat5State.segments.length === 0) return showToast('กรุณาถอดเสียงหรือเพิ่มบรรทัดซับก่อนแปลภาษา', true);
   setBtnLoading('btn-c5-trans', true, '⏳ กำลังแปลภาษา...');
+  const targetLanguage = document.getElementById('c5-tgt-lang').value.trim() || 'Thai';
   try {
-    const res = await apiJson('/api/cat5/translate', {
-      method: 'POST',
-      body: JSON.stringify({
-        segments: window.Cat5State.segments,
-        sourceLanguage: document.getElementById('c5-src-lang').value,
-        targetLanguage: document.getElementById('c5-tgt-lang').value.trim() || 'Thai'
-      })
-    });
+    let res;
+    if (window.StudioState.hasServerAiKey) {
+      res = await apiJson('/api/cat5/translate', {
+        method: 'POST',
+        body: JSON.stringify({
+          segments: window.Cat5State.segments,
+          sourceLanguage: document.getElementById('c5-src-lang').value,
+          targetLanguage
+        })
+      });
+    } else {
+      // Translate directly from the user's clean browser IP (avoids Render cloud IP rate limits!)
+      res = await browserFreeTranslateSegments(window.Cat5State.segments, targetLanguage);
+    }
     window.Cat5State.segments = res.segments || [];
     cat5RenderSegments();
     showToast(`✅ แปลเป็น ${res.targetLanguage} สำเร็จ (${res.provider})`);
@@ -673,18 +680,18 @@ async function cat6CopyPrompt() {
 async function cat6GeneratePlan() {
   const topic = document.getElementById('c6-topic').value.trim();
   if (!topic) return showToast('กรุณากรอกหัวข้อ/เรื่องราวสำหรับสร้างวิดีโอ', true);
-  setBtnLoading('btn-c6-plan', true, '⏳ Claude กำลังแตกเฟรม...');
+  setBtnLoading('btn-c6-plan', true, '⏳ กำลังแตกเฟรม...');
   try {
-    const res = await apiJson('/api/cat6/plan/generate', {
-      method: 'POST',
-      body: JSON.stringify({
-        topic,
-        categoryStyle: document.getElementById('c6-style').value.trim(),
-        frameCount: Number(document.getElementById('c6-count').value || 6),
-        aspectRatio: document.getElementById('c6-ratio').value,
-        provider: document.getElementById('c6-provider').value
-      })
-    });
+    const payload = {
+      topic,
+      categoryStyle: document.getElementById('c6-style').value.trim(),
+      frameCount: Number(document.getElementById('c6-count').value || 6),
+      aspectRatio: document.getElementById('c6-ratio').value,
+      provider: document.getElementById('c6-provider').value
+    };
+    const res = window.StudioState.hasServerAiKey
+      ? await apiJson('/api/cat6/plan/generate', { method: 'POST', body: JSON.stringify(payload) })
+      : await browserFreeGenerateJson('/api/cat6/plan/prompt', payload);
     cat6ApplyPlan(res.data);
     showToast(`✅ ${res.provider} แตกเฟรมเสร็จแล้ว ${window.Cat6State.frames.length} เฟรม!`);
   } catch (err) {
