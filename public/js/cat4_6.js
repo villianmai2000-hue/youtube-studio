@@ -62,18 +62,26 @@ async function runBrowserWhisperSTT(filename, languageHint, onStatus) {
   const audioFloat32 = decodePcm16WavToFloat32(wavBuf);
 
   if (!window._whisperTranscriber) {
-    onStatus('⏳ กำลังโหลดโมเดล Whisper AI ฟรีในเบราว์เซอร์ (โหลดครั้งแรก ~30 วิ)...');
+    onStatus('⏳ โหลดโมเดล Whisper ฟรีครั้งแรก (~30 วิ)...');
     const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1');
     env.allowLocalModels = false;
-    window._whisperTranscriber = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
-      dtype: 'q8',
-      device: 'wasm',
-      progress_callback: (p) => {
-        if (p && p.status === 'progress' && typeof p.progress === 'number') {
-          onStatus(`⏳ โหลดโมเดล Whisper ฟรี... ${Math.round(p.progress)}%`);
+    const loadModel = async (modelId) =>
+      await pipeline('automatic-speech-recognition', modelId, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: (p) => {
+          if (p && p.status === 'progress' && typeof p.progress === 'number') {
+            onStatus(`⏳ โหลด Whisper ฟรี ${Math.round(p.progress)}%`);
+          }
         }
-      }
-    });
+      });
+    try {
+      window._whisperTranscriber = await loadModel('onnx-community/whisper-base');
+    } catch (e1) {
+      console.warn('whisper-base failed, trying whisper-tiny:', e1);
+      onStatus('⏳ สลับโหลดโมเดล Whisper ขนาดเล็ก...');
+      window._whisperTranscriber = await loadModel('onnx-community/whisper-tiny');
+    }
   }
 
   onStatus('🎙️ Whisper AI กำลังฟังและถอดข้อความ...');
@@ -87,8 +95,8 @@ async function runBrowserWhisperSTT(filename, languageHint, onStatus) {
   if (lang) opts.language = lang;
 
   const out = await window._whisperTranscriber(audioFloat32, opts);
-  const chunks = Array.isArray(out.chunks) && out.chunks.length > 0 ? out.chunks : [{ text: out.text || '', timestamp: [0, 5] }];
-  const segments = chunks
+  const rawChunks = Array.isArray(out.chunks) && out.chunks.length > 0 ? out.chunks : [{ text: out.text || '', timestamp: [0, 5] }];
+  const segments = rawChunks
     .filter((c) => c && String(c.text || '').trim().length > 0)
     .map((c, idx) => {
       const start = Number(c.timestamp?.[0] ?? idx * 3);
@@ -101,6 +109,10 @@ async function runBrowserWhisperSTT(filename, languageHint, onStatus) {
         text: String(c.text || '').trim()
       };
     });
+
+  if (segments.length === 0) {
+    throw new Error('ถอดเสียงเสร็จแล้วแต่ไม่พบคำพูดชัดเจนในคลิปนี้ (อาจเป็นคลิปดนตรี/เสียงเบา สามารถกด "+ เพิ่มบรรทัด" หรือใส่ Gemini API Key ฟรีในหน้าตั้งค่าได้ครับ)');
+  }
 
   return {
     provider: 'Whisper AI ฟรีในเบราว์เซอร์ (ไม่ต้องใช้คีย์)',

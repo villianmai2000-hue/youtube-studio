@@ -274,9 +274,9 @@ router.post('/cat5/translate', async (req, res) => {
 
     const resolved = resolveProvider(provider);
 
-    // If user has no Claude/Gemini key, use Google Translate GTX Free (instant, 100+ languages, unlimited!)
+    // If user has no Claude/Gemini key, use Cloud-Safe Free Translator (GTX -> MyMemory, 100+ languages!)
     if (resolved.provider === 'free-ai') {
-      const freeRes = await translateSegmentsFree(segments, targetLanguage);
+      const freeRes = await translateSegmentsFree(segments, targetLanguage, sourceLanguage);
       const translatedFullText = freeRes.segments.map((s) => s.translatedText).join(' ');
       const translatedSrt = buildSrtContent(freeRes.segments, true);
       return res.json({

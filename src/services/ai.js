@@ -28,6 +28,75 @@ function getMimeType(filePath) {
   return map[ext] || 'application/octet-stream';
 }
 
+function repairTruncatedJson(raw) {
+  let s = String(raw || '').trim();
+  const fence = s.match(/```(?:json)?\s*([\s\S]*)/i);
+  if (fence && fence[1]) s = fence[1].replace(/```\s*$/, '').trim();
+
+  const firstObj = s.indexOf('{');
+  const firstArr = s.indexOf('[');
+  let start = -1;
+  if (firstObj !== -1 && (firstArr === -1 || firstObj < firstArr)) start = firstObj;
+  else if (firstArr !== -1) start = firstArr;
+  if (start === -1) return null;
+  s = s.slice(start);
+
+  function closeOpenDelimiters(candidate) {
+    let str = candidate.replace(/\\+$/, '');
+    const stack = [];
+    let inStr = false;
+    let esc = false;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (esc) {
+        esc = false;
+        continue;
+      }
+      if (inStr) {
+        if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+      } else {
+        if (ch === '"') inStr = true;
+        else if (ch === '{') stack.push('}');
+        else if (ch === '[') stack.push(']');
+        else if ((ch === '}' || ch === ']') && stack.length > 0 && stack[stack.length - 1] === ch) {
+          stack.pop();
+        }
+      }
+    }
+    if (inStr) str += '"';
+    // Strip trailing dangling comma or incomplete key-value separator
+    str = str.replace(/,\s*$/, '');
+    str = str.replace(/,\s*"[^"]*"\s*:\s*$/, '');
+    str = str.replace(/,\s*"[^"]*"\s*$/, '');
+    str = str.replace(/:\s*$/, ': ""');
+    while (stack.length > 0) {
+      str += stack.pop();
+    }
+    str = str.replace(/,\s*([}\]])/g, '$1');
+    return str;
+  }
+
+  // Strategy A: Close truncated end directly
+  try {
+    return JSON.parse(closeOpenDelimiters(s));
+  } catch (_) {}
+
+  // Strategy B: Progressively roll back to previous comma outside strings
+  let cutPos = s.length;
+  for (let tries = 0; tries < 25; tries++) {
+    const prevComma = s.lastIndexOf(',', cutPos - 1);
+    if (prevComma <= 1) break;
+    cutPos = prevComma;
+    const sub = s.slice(0, prevComma);
+    try {
+      return JSON.parse(closeOpenDelimiters(sub));
+    } catch (_) {}
+  }
+
+  return null;
+}
+
 function extractJsonFromText(rawText) {
   if (!rawText || typeof rawText !== 'string') {
     throw new AiServiceError('AI ไม่ได้ส่งข้อความกลับมา', 'EMPTY_RESPONSE', 502);
@@ -71,6 +140,13 @@ function extractJsonFromText(rawText) {
         } catch (_) {}
       }
     }
+  }
+
+  // Strategy C: Auto-repair truncated JSON (common on free-tier 1500-token cap)
+  const repaired = repairTruncatedJson(trimmed);
+  if (repaired && typeof repaired === 'object') {
+    console.warn('[AI] Repaired truncated JSON cleanly!');
+    return repaired;
   }
 
   throw new AiServiceError(
@@ -164,7 +240,7 @@ async function callFreePollinations({ systemPrompt, userPrompt, temperature = 0.
   if (systemPrompt) {
     messages.push({
       role: 'system',
-      content: `${systemPrompt}\n\nIMPORTANT: Return ONLY valid JSON. Do not add markdown commentary outside the JSON object.`
+      content: `${systemPrompt}\n\nIMPORTANT RULES FOR FREE TIER:\n1. Return ONLY valid JSON. Never include unescaped double quotes inside string values (use single quotes instead).\n2. Keep descriptions concise and punchy so the entire JSON fits cleanly within 1,350 tokens without truncation.`
     });
   }
   messages.push({ role: 'user', content: userPrompt });
@@ -184,10 +260,17 @@ async function callFreePollinations({ systemPrompt, userPrompt, temperature = 0.
     if (res.ok) {
       const data = await res.json();
       const text = data.choices?.[0]?.message?.content || '';
+      const finishReason = data.choices?.[0]?.finish_reason || '';
       if (!text) {
         throw new AiServiceError('AI ฟรีไม่ได้ส่งข้อความกลับมา กรุณาลองกดใหม่อีกครั้ง', 'EMPTY_RESPONSE', 502);
       }
-      return { text, provider: 'AI ฟรีในตัว (ไม่ต้องใช้คีย์)', model: data.model || 'pollinations-free' };
+      return {
+        text,
+        provider: finishReason === 'length'
+          ? 'AI ฟรีในตัว (ตัดกระชับอัตโนมัติ — ใส่ Gemini Key ฟรีเพื่อยาวเต็มเรื่อง)'
+          : 'AI ฟรีในตัว (ไม่ต้องใช้คีย์)',
+        model: data.model || 'pollinations-free'
+      };
     }
 
     const errText = await res.text();
@@ -400,11 +483,44 @@ function mapLanguageToIso(langName) {
   return 'th';
 }
 
-async function translateSegmentsFree(segments, targetLanguage) {
+function detectSourceIso(text, hint) {
+  if (hint && hint !== 'auto') {
+    const mapped = mapLanguageToIso(hint);
+    if (mapped) return mapped;
+  }
+  const s = String(text || '');
+  if (/[\u0E00-\u0E7F]/.test(s)) return 'th';
+  if (/[\u3040-\u30FF]/.test(s)) return 'ja';
+  if (/[\uAC00-\uD7AF]/.test(s)) return 'ko';
+  if (/[\u4E00-\u9FFF]/.test(s)) return 'zh-CN';
+  if (/[\u0400-\u04FF]/.test(s)) return 'ru';
+  if (/[\u0600-\u06FF]/.test(s)) return 'ar';
+  if (/[\u0E80-\u0EFF]/.test(s)) return 'lo';
+  return 'autodetect';
+}
+
+async function translateLineMyMemory(text, targetIso, sourceHint) {
+  const srcIso = detectSourceIso(text, sourceHint);
+  if (srcIso === targetIso) return text;
+  const pair = `${srcIso}|${targetIso}`;
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${encodeURIComponent(pair)}`;
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!res.ok) throw new Error(`MyMemory ${res.status}`);
+  const data = await res.json();
+  const out = String(data?.responseData?.translatedText || '').trim();
+  if (data.responseStatus === 200 && out && !out.includes('MYMEMORY WARNING')) {
+    return out;
+  }
+  throw new Error('MyMemory empty or warning');
+}
+
+async function translateSegmentsFree(segments, targetLanguage, sourceLanguage = 'auto') {
   const tl = mapLanguageToIso(targetLanguage);
   const translated = segments.map((s) => ({ ...s, translatedText: String(s.text || '').trim() }));
+  let usedProvider = 'Google Translate ฟรี (100+ ภาษา)';
 
-  // Batch up to 15 lines per Google Translate call so it is super fast and avoids rapid-fire throttling
+  // Layer 1: Try Google Translate GTX batched
+  let gtxSucceeded = false;
   const batchSize = 15;
   for (let i = 0; i < translated.length; i += batchSize) {
     const slice = translated.slice(i, i + batchSize);
@@ -415,35 +531,34 @@ async function translateSegmentsFree(segments, targetLanguage) {
     try {
       const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(joined)}`;
       const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-      if (!res.ok) throw new Error(`Status ${res.status}`);
+      if (!res.ok) throw new Error(`GTX ${res.status}`);
       const json = await res.json();
       const fullOut = Array.isArray(json?.[0]) ? json[0].map((part) => part?.[0] || '').join('') : '';
       const lines = fullOut.split('\n').map((l) => l.trim());
-      if (lines.length === nonEmpty.length) {
+      if (lines.length === nonEmpty.length && lines.some((l, idx) => l && l !== nonEmpty[idx].translatedText)) {
         nonEmpty.forEach((seg, idx) => {
           seg.translatedText = lines[idx] || seg.translatedText;
         });
+        gtxSucceeded = true;
       } else {
-        // Fallback per-line with gentle spacing
-        for (const seg of nonEmpty) {
-          const u2 = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(seg.translatedText)}`;
-          const r2 = await fetch(u2, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-          if (r2.ok) {
-            const j2 = await r2.json();
-            const t2 = Array.isArray(j2?.[0]) ? j2[0].map((p) => p?.[0] || '').join('').trim() : '';
-            if (t2) seg.translatedText = t2;
-          }
-          await new Promise((r) => setTimeout(r, 150));
-        }
+        throw new Error('GTX returned unchanged/blocked output');
       }
     } catch (e) {
-      console.warn('[FreeTranslate warn]', e.message);
+      // Layer 2: Cloud-safe MyMemory Free API (works reliably from Render Singapore!)
+      usedProvider = 'MyMemory Translate ฟรี (รองรับออนไลน์ 24 ชม.)';
+      for (const seg of nonEmpty) {
+        try {
+          seg.translatedText = await translateLineMyMemory(seg.text, tl, sourceLanguage);
+        } catch (mmErr) {
+          console.warn('[MyMemory warn]', mmErr.message);
+        }
+      }
     }
   }
 
   return {
-    provider: 'Google Translate ฟรี (100+ ภาษา)',
-    model: `gtx-${tl}`,
+    provider: gtxSucceeded ? 'Google Translate ฟรี (100+ ภาษา)' : usedProvider,
+    model: `free-${tl}`,
     segments: translated
   };
 }
